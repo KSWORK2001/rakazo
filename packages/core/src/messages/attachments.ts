@@ -323,6 +323,7 @@ function blockHistoryText(block: MessageBlock): string {
           )
       : [];
     const question = `${block.text}${options.join("")}${detail}`;
+    if (block.withdrawn) return `${question}\n[not answered: the user sent a new message instead]`;
     if (block.status !== "answered" || !block.answer) return question;
     const choice = block.actions?.find((action) => action.id === block.answer);
     return `${question}\nAnswer: ${choice?.label ?? block.answer}`;

@@ -51,7 +51,7 @@ const closedText = (text: string, closed: boolean | undefined) =>
 
 function askLines(block: Block<"ask">): string[] {
   // A secret card shows only what it asks for; the value never reaches the file.
-  const closed = block.dismissed || block.expired;
+  const closed = block.dismissed || block.expired || block.withdrawn;
   if (isSecretAskBlock(block)) {
     const mark = closed ? " ✕" : block.status === "answered" ? " ✓" : "";
     return [`🔒 ${oneLine(block.text)}${mark}`];

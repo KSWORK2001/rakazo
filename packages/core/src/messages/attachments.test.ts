@@ -498,6 +498,25 @@ describe("ask history", () => {
     ).toBe("API key");
   });
 
+  it("tells the next turn a withdrawn approval was never answered", () => {
+    expect(
+      blocksToAgentHistoryText([
+        {
+          kind: "ask",
+          text: "Delete the file?",
+          approvalEffectId: "effect-1",
+          actions: [
+            { id: "allow", label: "Allow once" },
+            { id: "deny", label: "Deny" },
+          ],
+          status: "answered",
+          answer: "deny",
+          withdrawn: true,
+        },
+      ]),
+    ).toBe("Delete the file?\n[not answered: the user sent a new message instead]");
+  });
+
   it("leaves the import button out of the options and keeps each label to one line", () => {
     expect(
       blocksToAgentHistoryText([

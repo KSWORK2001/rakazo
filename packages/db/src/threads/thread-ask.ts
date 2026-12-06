@@ -689,28 +689,28 @@ export async function retireWaitingQuestionInTransaction(
     stored: Prisma.InputJsonArray;
     blocks: MessageBlock[];
   }> = [];
+  const approvals: string[] = [];
   for (const message of messages) {
     const { blocks } = readMessageBlocks(message);
     const pending = blocks.filter((block) => block.kind === "ask" && block.status !== "answered");
-    // Never implicitly dismiss credentials or authorize an external effect, even on a mixed card.
-    if (
-      pending.some(
-        (block) => block.kind === "ask" && (block.input === "secret" || block.approvalEffectId),
-      )
-    )
-      return false;
+    // Never implicitly dismiss credentials, even on a mixed card.
+    if (pending.some((block) => block.kind === "ask" && block.input === "secret")) return false;
     if (!pending.length) continue;
-    // Answer only these blocks and keep every sibling exactly as the row stores it.
-    const edited = changeMessageBlocks(message, (block) =>
-      block.kind === "ask" && block.status !== "answered"
-        ? {
-            ...block,
-            status: "answered" as const,
-            answer,
-            answerMessageId: input.answerMessageId,
-          }
-        : block,
-    );
+    // Answer only these blocks and keep every sibling exactly as the row stores it. An approval
+    // is withdrawn, never allowed: the next run reads the message and asks again if it still must.
+    const edited = changeMessageBlocks(message, (block) => {
+      if (block.kind !== "ask" || block.status === "answered") return block;
+      if (block.approvalEffectId) {
+        approvals.push(block.approvalEffectId);
+        return { ...block, status: "answered" as const, answer: "deny", withdrawn: true as const };
+      }
+      return {
+        ...block,
+        status: "answered" as const,
+        answer,
+        answerMessageId: input.answerMessageId,
+      };
+    });
     if (!edited) continue;
     questions.push({ id: message.id, stored: edited.stored, blocks: edited.blocks });
   }
@@ -727,6 +727,12 @@ export async function retireWaitingQuestionInTransaction(
     },
   });
   if (retired.count !== 1) return false;
+  if (approvals.length) {
+    await tx.externalEffect.updateMany({
+      where: { id: { in: approvals }, runId: input.runId, status: "intended" },
+      data: { status: "denied" },
+    });
+  }
   await tx.externalEffect.deleteMany({
     where: { runId: input.runId, kind: RUN_TURN_CHECKPOINT_KIND, status: RUN_TURN_CHECKPOINT_KIND },
   });
