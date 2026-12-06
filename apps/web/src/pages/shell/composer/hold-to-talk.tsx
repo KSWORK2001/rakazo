@@ -1,25 +1,16 @@
 import { useLingui } from "@lingui/react/macro";
 import { useNow, useTimeout } from "@rakazo/chat-ui/hooks";
 import { Button, cn } from "@rakazo/ui-web";
-import { ArrowUp, ChevronUp, Lock, Mic, Trash2 } from "lucide-react";
-import type { PointerEvent } from "react";
+import { Mic, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { IconTooltip } from "../../../components/IconTooltip";
 import { dictation } from "../../../lib/calls/dictation";
 
-/** How far the finger travels up before the recording locks hands-free. */
-export const LOCK_DISTANCE_PX = 64;
-/** A press shorter than this is a tap: nothing was said, so it only shows the hint. */
-export const TAP_MS = 350;
 const HINT_MS = 2_500;
 
-type Recording = { locked: boolean; startedAt: number } | null;
+type Recording = { startedAt: number } | null;
 
-/**
- * Telegram-style dictation: hold to talk and release to send the text; slide up
- * while holding to lock, then send or discard by hand. Keyboard activation starts
- * locked, since a key cannot be held and slid.
- */
+/** Dictation: click the microphone to start, click it again to send the text, or discard. */
 export function useHoldToTalk({
   transcribe,
   disabled,
@@ -29,11 +20,9 @@ export function useHoldToTalk({
   disabled?: boolean;
   onText: (text: string) => void;
 }) {
-  const { t } = useLingui();
   const [recording, setRecording] = useState<Recording>(null);
   const [transcribing, setTranscribing] = useState(false);
   const [transcript, setTranscript] = useState("");
-  const [lift, setLift] = useState(0);
   // A new object shows the notice for another HINT_MS.
   const [notice, setNotice] = useState<{ text: string } | null>(null);
   useTimeout(() => setNotice(null), notice ? HINT_MS : null, notice);
@@ -44,9 +33,6 @@ export function useHoldToTalk({
   }, [onText]);
   /** Dictation reported listening for this recording, so a later idle means it ended. */
   const started = useRef(false);
-  const gesture = useRef<{ startY: number; startedAt: number } | null>(null);
-
-  const showNotice = useCallback((text: string) => setNotice({ text }), []);
 
   useEffect(
     () =>
@@ -60,10 +46,9 @@ export function useHoldToTalk({
         recordingRef.current = null;
         setRecording(null);
         setTranscribing(false);
-        setLift(0);
-        if (snapshot.error) showNotice(snapshot.error);
+        if (snapshot.error) setNotice({ text: snapshot.error });
       }),
-    [showNotice],
+    [],
   );
 
   useEffect(
@@ -76,23 +61,21 @@ export function useHoldToTalk({
     [],
   );
 
-  const start = useCallback(
-    (locked: boolean) => {
-      started.current = false;
-      setNotice(null);
-      setTranscript("");
-      const next = { locked, startedAt: Date.now() };
-      recordingRef.current = next;
-      setRecording(next);
-      void dictation.listen({
-        mode: "hold",
-        transcribe,
-        preferServer: true,
-        onFinal: (text) => onTextRef.current(text),
-      });
-    },
-    [transcribe],
-  );
+  const start = useCallback(() => {
+    if (disabled || recordingRef.current) return;
+    started.current = false;
+    setNotice(null);
+    setTranscript("");
+    const next = { startedAt: Date.now() };
+    recordingRef.current = next;
+    setRecording(next);
+    void dictation.listen({
+      mode: "hold",
+      transcribe,
+      preferServer: true,
+      onFinal: (text) => onTextRef.current(text),
+    });
+  }, [disabled, transcribe]);
 
   const submit = useCallback(() => {
     if (!recordingRef.current) return;
@@ -100,80 +83,21 @@ export function useHoldToTalk({
   }, []);
 
   const cancel = useCallback(() => {
-    gesture.current = null;
     started.current = false;
     recordingRef.current = null;
     setRecording(null);
     setTranscribing(false);
-    setLift(0);
     dictation.stop("cancel");
   }, []);
-
-  const lock = useCallback(() => {
-    gesture.current = null;
-    setLift(0);
-    const current = recordingRef.current;
-    if (!current) return;
-    const next = { ...current, locked: true };
-    recordingRef.current = next;
-    setRecording(next);
-  }, []);
-
-  const startHandsFree = useCallback(() => {
-    if (disabled || recordingRef.current) return;
-    start(true);
-  }, [disabled, start]);
 
   return {
     recording,
     transcribing,
     transcript,
-    lift,
     notice: notice?.text ?? null,
+    start,
     submit,
     cancel,
-    startHandsFree,
-    buttonProps: {
-      onPointerDown: (event: PointerEvent<HTMLButtonElement>) => {
-        if (disabled || event.button !== 0 || recordingRef.current) return;
-        event.preventDefault();
-        event.currentTarget.setPointerCapture?.(event.pointerId);
-        gesture.current = { startY: event.clientY, startedAt: Date.now() };
-        start(false);
-      },
-      onPointerMove: (event: PointerEvent<HTMLButtonElement>) => {
-        const hold = gesture.current;
-        if (!hold || !recordingRef.current || recordingRef.current.locked) return;
-        const travel = Math.max(0, hold.startY - event.clientY);
-        if (travel >= LOCK_DISTANCE_PX) {
-          lock();
-          return;
-        }
-        setLift(travel);
-      },
-      onPointerUp: () => {
-        const hold = gesture.current;
-        gesture.current = null;
-        setLift(0);
-        if (!hold || !recordingRef.current || recordingRef.current.locked) return;
-        if (Date.now() - hold.startedAt < TAP_MS) {
-          cancel();
-          showNotice(t`Hold to talk, release to send`);
-          return;
-        }
-        submit();
-      },
-      onPointerCancel: () => {
-        if (!gesture.current) return;
-        gesture.current = null;
-        if (!recordingRef.current?.locked) cancel();
-      },
-      onClick: (event: { detail: number }) => {
-        // detail 0 is a keyboard press; pointer presses are handled above.
-        if (event.detail === 0) startHandsFree();
-      },
-      onContextMenu: (event: { preventDefault: () => void }) => event.preventDefault(),
-    },
   };
 }
 
@@ -188,11 +112,7 @@ export function HoldToTalkStrip({ talk }: { talk: ReturnType<typeof useHoldToTal
   const startedAt = talk.recording?.startedAt ?? Date.now();
   const seconds = useSeconds(startedAt);
   if (!talk.recording) return null;
-  const hint = talk.transcribing
-    ? t`Transcribing…`
-    : talk.recording.locked
-      ? t`Listening…`
-      : t`Slide up to lock`;
+  const hint = talk.transcribing ? t`Transcribing…` : t`Listening…`;
   return (
     <div
       data-testid="hold-to-talk-strip"
@@ -216,7 +136,7 @@ export function HoldToTalkStrip({ talk }: { talk: ReturnType<typeof useHoldToTal
   );
 }
 
-/** The microphone button, plus the lock target above it and Cancel/Send once locked. */
+/** The microphone button: click to record, click again to send; Discard sits beside it. */
 export function HoldToTalkControls({
   talk,
   disabled,
@@ -226,9 +146,10 @@ export function HoldToTalkControls({
 }) {
   const { t } = useLingui();
   const { recording } = talk;
-  if (recording?.locked) {
-    return (
-      <>
+  const label = recording ? t`Send recording` : t`Dictate`;
+  return (
+    <>
+      {recording ? (
         <Button
           variant="ghost"
           size="icon"
@@ -238,56 +159,35 @@ export function HoldToTalkControls({
         >
           <Trash2 size={16} strokeWidth={1.8} />
         </Button>
-        <Button
-          size="icon"
-          aria-label={t`Send recording`}
-          disabled={talk.transcribing}
-          onClick={talk.submit}
-          className="shrink-0 rounded-full shadow-sm"
-        >
-          <ArrowUp size={16} strokeWidth={2.2} />
-        </Button>
-      </>
-    );
-  }
-  return (
-    <span className="relative inline-flex">
-      {recording ? (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute bottom-full start-1/2 mb-3 flex flex-col items-center gap-0.5 rounded-full border border-border bg-card px-2 py-2 text-muted-foreground shadow-md transition-transform"
-          style={{ transform: `translate(-50%, ${-talk.lift}px)` }}
-        >
-          <Lock size={14} strokeWidth={1.8} />
-          <ChevronUp size={14} strokeWidth={1.8} className="animate-bounce" />
-        </span>
       ) : null}
-      {talk.notice && !recording ? (
-        <span
-          role="status"
-          className="pointer-events-none absolute bottom-full end-0 mb-2 w-max max-w-64 rounded-lg border border-border bg-card px-2.5 py-1.5 text-label text-foreground shadow-md"
-        >
-          {talk.notice}
-        </span>
-      ) : null}
-      <IconTooltip label={t`Hold to talk, release to send`}>
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label={t`Hold to talk`}
-          disabled={disabled}
-          {...talk.buttonProps}
-          className={cn(
-            "shrink-0 touch-none select-none rounded-full text-foreground/75 [-webkit-touch-callout:none]",
-            // The pointer is over the button while holding, so the outline variant's hover
-            // colours (a grey fill in dark, dark text) must not win over the recording red.
-            recording &&
-              "scale-125 border-destructive-fill bg-destructive-fill text-destructive-foreground hover:bg-destructive-fill hover:text-destructive-foreground dark:hover:bg-destructive-fill",
-          )}
-        >
-          <Mic size={16} strokeWidth={1.8} />
-        </Button>
-      </IconTooltip>
-    </span>
+      <span className="relative inline-flex">
+        {talk.notice && !recording ? (
+          <span
+            role="status"
+            className="pointer-events-none absolute bottom-full end-0 mb-2 w-max max-w-64 rounded-lg border border-border bg-card px-2.5 py-1.5 text-label text-foreground shadow-md"
+          >
+            {talk.notice}
+          </span>
+        ) : null}
+        <IconTooltip label={label}>
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label={label}
+            disabled={recording ? talk.transcribing : disabled}
+            onClick={recording ? talk.submit : talk.start}
+            className={cn(
+              "shrink-0 rounded-full text-foreground/75",
+              // The pointer is still over the button after the click, so the outline variant's
+              // hover colours (a grey fill in dark, dark text) must not win over the recording red.
+              recording &&
+                "border-destructive-fill bg-destructive-fill text-destructive-foreground hover:bg-destructive-fill hover:text-destructive-foreground dark:hover:bg-destructive-fill",
+            )}
+          >
+            <Mic size={16} strokeWidth={1.8} />
+          </Button>
+        </IconTooltip>
+      </span>
+    </>
   );
 }

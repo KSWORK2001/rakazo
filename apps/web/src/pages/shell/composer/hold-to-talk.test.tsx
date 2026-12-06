@@ -7,13 +7,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DictationSnapshot } from "../../../lib/calls/dictation";
 import { dictation } from "../../../lib/calls/dictation";
-import {
-  HoldToTalkControls,
-  HoldToTalkStrip,
-  LOCK_DISTANCE_PX,
-  TAP_MS,
-  useHoldToTalk,
-} from "./hold-to-talk";
+import { HoldToTalkControls, HoldToTalkStrip, useHoldToTalk } from "./hold-to-talk";
 
 vi.mock("@lingui/react/macro", () => {
   const t = (parts: TemplateStringsArray, ...values: unknown[]) => String.raw(parts, ...values);
@@ -92,62 +86,27 @@ describe("hold to talk", () => {
     return found;
   }
 
-  function pointer(target: Element, type: string, clientY = 400) {
-    act(() => {
-      target.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0, clientY }));
-    });
-  }
-
   function heard(text: string) {
     transcript = text;
     act(() => emit({ status: "listening", transcript: text }));
   }
 
-  it("sends what was said when the hold is released", () => {
-    const mic = button("Hold to talk");
-    pointer(mic, "pointerdown");
+  it("records on a click and sends what was said on the next click", () => {
+    act(() => button("Dictate").click());
     expect(dictation.listen).toHaveBeenCalledWith(expect.objectContaining({ mode: "hold" }));
     heard("buy milk tomorrow");
     expect(container?.textContent).toContain("buy milk tomorrow");
+    expect(dictation.submitHold).not.toHaveBeenCalled();
 
-    act(() => vi.advanceTimersByTime(TAP_MS + 100));
-    pointer(mic, "pointerup");
+    act(() => button("Send recording").click());
 
     expect(dictation.submitHold).toHaveBeenCalledOnce();
     expect(onText).toHaveBeenCalledWith("buy milk tomorrow");
     expect(container?.querySelector('[data-testid="hold-to-talk-strip"]')).toBeNull();
   });
 
-  it("treats a quick tap as a tap: nothing is sent and the hint shows", () => {
-    const mic = button("Hold to talk");
-    pointer(mic, "pointerdown");
-    pointer(mic, "pointerup");
-
-    expect(dictation.submitHold).not.toHaveBeenCalled();
-    expect(dictation.stop).toHaveBeenCalledWith("cancel");
-    expect(onText).not.toHaveBeenCalled();
-    expect(container?.textContent).toContain("Hold to talk, release to send");
-  });
-
-  it("locks when the hold slides up, then sends only on Send", () => {
-    const mic = button("Hold to talk");
-    pointer(mic, "pointerdown", 400);
-    pointer(mic, "pointermove", 400 - LOCK_DISTANCE_PX - 1);
-    heard("call the plumber");
-    act(() => vi.advanceTimersByTime(TAP_MS + 100));
-    pointer(mic, "pointerup", 400 - LOCK_DISTANCE_PX - 1);
-
-    expect(dictation.submitHold).not.toHaveBeenCalled();
-    expect(container?.textContent).toContain("call the plumber");
-
-    act(() => button("Send recording").click());
-    expect(onText).toHaveBeenCalledWith("call the plumber");
-  });
-
-  it("discards a locked recording", () => {
-    const mic = button("Hold to talk");
-    pointer(mic, "pointerdown", 400);
-    pointer(mic, "pointermove", 400 - LOCK_DISTANCE_PX - 1);
+  it("discards a recording", () => {
+    act(() => button("Dictate").click());
     heard("never mind");
 
     act(() => button("Discard recording").click());
@@ -157,21 +116,11 @@ describe("hold to talk", () => {
     expect(container?.querySelector('[data-testid="hold-to-talk-strip"]')).toBeNull();
   });
 
-  it("starts locked from the keyboard, since a key cannot be held and slid", () => {
-    act(() => {
-      button("Hold to talk").dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 0 }));
-    });
+  it("keeps the solid red under the pointer in both themes", () => {
+    act(() => button("Dictate").click());
+    const classes = button("Send recording").className.split(" ");
 
-    expect(dictation.listen).toHaveBeenCalledOnce();
-    expect(button("Send recording")).toBeTruthy();
-  });
-
-  it("keeps the solid red under the held pointer in both themes", () => {
-    const mic = button("Hold to talk");
-    pointer(mic, "pointerdown");
-    const classes = mic.className.split(" ");
-
-    // The pointer hovers the button for the whole hold, so the outline hover colours
+    // The pointer still hovers the button after the click, so the outline hover colours
     // (a grey fill in dark, dark text) must give way to the recording colours.
     expect(classes).toEqual(
       expect.arrayContaining([

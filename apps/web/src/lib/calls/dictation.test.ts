@@ -1,4 +1,8 @@
-import { MAX_TRANSCRIPTION_RESPONSE_BYTES, VOICE_RESPONSE_TIMEOUT_MS } from "@rakazo/core";
+import {
+  MAX_DICTATION_MS,
+  MAX_TRANSCRIPTION_RESPONSE_BYTES,
+  VOICE_RESPONSE_TIMEOUT_MS,
+} from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -76,7 +80,7 @@ describe("Dictation recorder fallback", () => {
     await vi.waitFor(() => expect(dictation.state.error).toBe("Consent refused"));
     expect(fetchMock).not.toHaveBeenCalled();
   });
-  it("stops tracks if hold-to-talk is cancelled while the mic prompt is open", async () => {
+  it("stops tracks if dictation is cancelled while the mic prompt is open", async () => {
     const track = { stop: vi.fn() };
     const grant = deferred<{ getTracks: () => Array<{ stop: () => void }> }>();
     vi.stubGlobal("navigator", {
@@ -835,9 +839,10 @@ describe("Dictation recorder fallback", () => {
   });
 
   it.each([
-    ["sends a recording that never goes quiet", 0.6, "hello"],
-    ["drops a recording that never heard speech", 0, ""],
-  ])("%s once it reaches the length cap", async (_case, loudness, final) => {
+    ["sends a recording that never goes quiet", "endpoint", 0.6, "hello"],
+    ["drops a recording that never heard speech", "endpoint", 0, ""],
+    ["sends a dictation the caller never stopped", "hold", 0.6, "hello"],
+  ] as const)("%s once it reaches the length cap", async (_case, mode, loudness, final) => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
     vi.stubGlobal(
       "AudioContext",
@@ -886,10 +891,11 @@ describe("Dictation recorder fallback", () => {
     const dictation = new Dictation();
     const seen: boolean[] = [];
     dictation.subscribe(() => seen.push(dictation.recording));
-    await dictation.listen({ mode: "endpoint", transcribe: true, onFinal });
+    await dictation.listen({ mode, transcribe: true, onFinal });
     expect(dictation.recording).toBe(true);
     expect(seen.at(-1)).toBe(true);
-    vi.setSystemTime(Date.now() + MAX_ENDPOINT_RECORDING_MS - 1_000);
+    const cap = mode === "hold" ? MAX_DICTATION_MS : MAX_ENDPOINT_RECORDING_MS;
+    vi.setSystemTime(Date.now() + cap - 1_000);
     await vi.advanceTimersByTimeAsync(960);
     expect(onFinal).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(80);
@@ -1548,6 +1554,20 @@ describe("Dictation web speech", () => {
     said(rec, "orlando florida international");
 
     expect(dictation.state.transcript).toBe("orlando florida international");
+  });
+
+  it("keeps a clicked dictation listening when Chrome ends its session", async () => {
+    const onFinal = vi.fn();
+    const dictation = new Dictation();
+    await dictation.listen({ mode: "hold", onFinal });
+    const rec = instances[0];
+    said(rec, done("book a table"));
+    rec?.onend?.();
+    expect(rec?.start).toHaveBeenCalledTimes(2);
+    expect(onFinal).not.toHaveBeenCalled();
+    said(rec, "for two");
+    dictation.submitHold();
+    expect(onFinal).toHaveBeenCalledExactlyOnceWith("book a table for two");
   });
 
   it.each([
