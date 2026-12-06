@@ -1303,9 +1303,9 @@ describe("dictation engine choice", () => {
   );
 
   it.each([
-    ["a transcriber failure", false],
-    ["a refused consent", true],
-  ])("after %s, next preferServer dictation uses the browser: %s", async (_label, refused) => {
+    ["uses the browser after a transcriber failure", false],
+    ["keeps the server after a refused consent", true],
+  ])("next preferServer dictation %s", async (_label, refused) => {
     stubRecorderFallback(
       vi.fn(async () => Response.json({ error: "Speech server is down." }, { status: 502 })),
     );

@@ -55,13 +55,14 @@ type Session = {
   hidden: boolean;
   /** Runs once the words are in, when the session ends without a cancel or a failure. */
   afterWords?: () => void;
-  /** The transcriber failed this session, so the next one uses the phone's recognizer. */
+  /** The transcriber failed this session and the phone's recognizer can take the next one. */
   transcriberFailed?: boolean;
 };
 
 /**
  * Tap to dictate into the message box, tap again to stop. It takes the same path a call would:
- * the phone's own recognizer when device voice is on, otherwise the connected voice provider.
+ * the phone's own recognizer when device voice is on, otherwise the connected voice provider,
+ * except that the phone's recognizer stands in for a while after the provider fails.
  */
 export function useComposerDictation({
   disabled,
@@ -233,7 +234,7 @@ export function useComposerDictation({
           deadline.signal.aborted && !mine.cancel.signal.aborted ? deadline.signal.reason : error;
         if (!mine.cancel.signal.aborted && !(failure instanceof AiConsentBlocked)) {
           transcriber.fail();
-          mine.transcriberFailed = true;
+          mine.transcriberFailed = await dictation.available();
         }
         throw failure;
       } finally {
@@ -295,7 +296,10 @@ export function useComposerDictation({
     start(mine).catch((error: unknown) => {
       mine.cancel.abort();
       if (!end(mine) || error instanceof AiConsentBlocked) return;
-      const message = errorText(error, t`Try again.`);
+      const message = errorText(
+        error,
+        mine.transcriberFailed ? t`Could not transcribe that.` : t`Try again.`,
+      );
       Alert.alert(
         t`Could not dictate`,
         mine.transcriberFailed ? t`${message} Try again to use the phone's dictation.` : message,

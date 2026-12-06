@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { AiConsentBlocked } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
 import { act, useState } from "react";
 import type { Root } from "react-dom/client";
@@ -242,21 +243,49 @@ it.each(["blur", "unmount"])(
   },
 );
 
+// Runs before the failure test below, which leaves the shared fallback window open.
+it("keeps the transcriber after a refused consent", async () => {
+  voice.transcribeClip.mockRejectedValueOnce(new AiConsentBlocked());
+  await act(async () => toggle());
+  await vi.waitFor(() => expect(voice.recordClip).toHaveBeenCalledOnce());
+  await act(async () => toggle());
+  await vi.waitFor(() => expect(voice.transcribeClip).toHaveBeenCalledOnce());
+
+  vi.mocked(deviceDictation.available).mockResolvedValue(true);
+  await act(async () => toggle());
+  await vi.waitFor(() => expect(voice.recordClip).toHaveBeenCalledTimes(2));
+  expect(deviceDictation.listen).not.toHaveBeenCalled();
+  expect(Alert.alert).not.toHaveBeenCalled();
+  act(() => cancel());
+  vi.mocked(deviceDictation.available).mockResolvedValue(false);
+});
+
 it("dictates with the phone's recognizer after the transcriber fails", async () => {
   voice.transcribeClip.mockRejectedValueOnce(new Error("Speech server is down."));
+  vi.mocked(deviceDictation.available).mockResolvedValue(true);
   await act(async () => toggle());
   await vi.waitFor(() => expect(voice.recordClip).toHaveBeenCalled());
   await act(async () => toggle());
   await vi.waitFor(() =>
     expect(Alert.alert).toHaveBeenCalledWith(
       "Could not dictate",
-      "Try again. Try again to use the phone's dictation.",
+      "Could not transcribe that. Try again to use the phone's dictation.",
     ),
   );
 
-  vi.mocked(deviceDictation.available).mockResolvedValueOnce(true);
   await act(async () => toggle());
   await vi.waitFor(() => expect(deviceDictation.listen).toHaveBeenCalledOnce());
   expect(voice.recordClip).toHaveBeenCalledOnce();
   act(() => cancel());
+  vi.mocked(deviceDictation.available).mockResolvedValue(false);
+});
+
+it("does not promise the phone's dictation when the phone cannot dictate", async () => {
+  voice.transcribeClip.mockRejectedValueOnce(new Error("Speech server is down."));
+  await act(async () => toggle());
+  await vi.waitFor(() => expect(voice.recordClip).toHaveBeenCalled());
+  await act(async () => toggle());
+  await vi.waitFor(() =>
+    expect(Alert.alert).toHaveBeenCalledWith("Could not dictate", "Try again."),
+  );
 });
