@@ -307,6 +307,8 @@ export class Dictation {
     callId?: string;
     transcribe?: boolean;
     autoLanguage?: boolean;
+    /** Use the connected transcriber (such as a local Whisper) before the browser's cloud recognizer. */
+    preferServer?: boolean;
     endpointMs?: number;
     onFinal: (text: string) => void;
   }): Promise<void> {
@@ -328,7 +330,11 @@ export class Dictation {
     // Desktop system speech is a fallback for an unconfigured transcription provider.
     // An unknown capability is not a refusal: a device whose browser cannot hold the
     // microphone open goes to the server even before the voice status has loaded.
-    if (opts.autoLanguage || usesServerDictation(opts.transcribe)) {
+    if (
+      opts.autoLanguage ||
+      (opts.preferServer && opts.transcribe) ||
+      usesServerDictation(opts.transcribe)
+    ) {
       await this.listenRecorder(
         mine,
         opts.mode,

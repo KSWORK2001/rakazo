@@ -1283,6 +1283,25 @@ describe("dictation engine choice", () => {
     dictation.stop();
   });
 
+  it.each([true, false])(
+    "with preferServer, uses the transcriber only when one is connected (%s)",
+    async (transcribe) => {
+      stubRecorderFallback(vi.fn());
+      const start = vi.fn();
+      vi.stubGlobal("window", {
+        SpeechRecognition: class {
+          start = start;
+          abort() {}
+        },
+      });
+      const dictation = new Dictation();
+      await dictation.listen({ mode: "hold", transcribe, preferServer: true, onFinal: vi.fn() });
+      expect(start).toHaveBeenCalledTimes(transcribe ? 0 : 1);
+      expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(transcribe ? 1 : 0);
+      dictation.stop();
+    },
+  );
+
   it("falls back only for service failures when transcription is connected", () => {
     expect(webSpeechNeedsServerFallback("network", true)).toBe(true);
     expect(webSpeechNeedsServerFallback("service-not-allowed", true)).toBe(true);
