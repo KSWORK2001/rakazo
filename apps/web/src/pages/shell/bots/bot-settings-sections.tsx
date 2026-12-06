@@ -180,6 +180,39 @@ export function VoiceRow({
   );
 }
 
+/** Who the bot reports to in its space's chart; Nobody makes it top-level. */
+export function ReportsToRow({
+  ids,
+  bots,
+  managerBotId,
+  onManagerChange,
+}: {
+  ids: string;
+  bots: ReadonlyArray<{ id: string; name: string }>;
+  managerBotId: string | null;
+  onManagerChange: (managerBotId: string | null) => void;
+}) {
+  const { t } = useLingui();
+  return (
+    <label
+      htmlFor={`${ids}-reports-to`}
+      className="flex min-h-12 items-center justify-between gap-3 text-body text-foreground"
+    >
+      <Trans>Reports to</Trans>
+      <OptionSelect
+        id={`${ids}-reports-to`}
+        className="w-fit max-w-2/3"
+        value={managerBotId ?? ""}
+        onValueChange={(value) => onManagerChange(value || null)}
+        options={[
+          { value: "", label: t`Nobody` },
+          ...bots.map((bot) => ({ value: bot.id, label: bot.name })),
+        ]}
+      />
+    </label>
+  );
+}
+
 export function DescriptionGroup({
   ids,
   description,

@@ -11,7 +11,8 @@ import { ReplyQuotesSchema, ThreadMessageSchema } from "../threads/thread-messag
  *
  * - `manifest.json` comes first: the format, version and the exported spaces.
  * - `spaces/<spaceId>/records.jsonl`: one `AccountExportRecord` per line. A record only refers to
- *   records earlier in the same file, except `bot.parentBotId`, which may point forward.
+ *   records earlier in the same file, except `bot.parentBotId` and `bot.managerBotId`, which may
+ *   point forward.
  * - `spaces/<spaceId>/artifacts/<artifactId>`: each artifact's bytes, after the records.
  * - `spaces/<spaceId>/homes/<botId>/<path>`: each bot's workspace files, after the records.
  * - `spaces/<spaceId>/executables.json`: after the workspace files, which of them are executable
@@ -77,6 +78,7 @@ export const AccountExportRecordSchema = z.discriminatedUnion("type", [
     sectionId: Id.nullable(),
     archivedAt: IsoDate.nullable(),
     parentBotId: Id.nullable(),
+    managerBotId: Id.nullable().default(null),
     memoryScope: z.string().nullable(),
     voiceId: z.string().nullable(),
     autoSpeak: z.boolean(),

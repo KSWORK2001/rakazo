@@ -157,7 +157,7 @@ export const fleetTools: ConnectorTool[] = [
   {
     name: "spawn_bot",
     description:
-      "Create a full, regular bot — the same kind the user creates from the + button. It gets its own thread, screen, and memory, and appears as a peer in the bot list. Do not also call run_subagent. To give the new bot more than instructions (skills, routines, memories, apps to connect) or a task the user wants started, put it in prompt; the bot sets itself up from it. Otherwise creating the bot is the whole action.",
+      "Create a full, regular bot — the same kind the user creates from the + button. It gets its own thread, screen, and memory, appears as a peer in the bot list, and reports to you. Do not also call run_subagent. To give the new bot more than instructions (skills, routines, memories, apps to connect) or a task the user wants started, put it in prompt; the bot sets itself up from it. Otherwise creating the bot is the whole action.",
     inputSchema: {
       type: "object",
       properties: {
@@ -285,7 +285,7 @@ export const fleetTools: ConnectorTool[] = [
   {
     name: "list_fleet",
     description:
-      "List the bots and groups in this space with their ids, sections, pinned state and models. You can manage every bot listed; createdByMe only says which ones you created. Pass bot_id of a bot in this space to read only its settings, full instructions and instructionsVersion, which set_child_instructions needs as expected_version. Call this before changing the bots you manage.",
+      "List the bots and groups in this space with their ids, sections, pinned state, models and reporting lines. reportsTo is the id of the bot each reports to (null: nobody); canManage says whether you can change it. createdByMe only says which ones you created. Pass bot_id of a bot in this space to read only its settings, full instructions and instructionsVersion, which set_child_instructions needs as expected_version. Call this before changing the bots you manage.",
     inputSchema: {
       type: "object",
       properties: {
@@ -388,9 +388,27 @@ export const fleetTools: ConnectorTool[] = [
     inputSchema: createChildRoutineInputSchema,
   },
   {
+    name: "set_bot_manager",
+    description:
+      "Change who a bot in this space reports to. Identify it by bot_id or bot_name (exact), and its new manager by manager_bot_id or manager_bot_name (exact), or pass top_level: true for nobody. You cannot move yourself.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        ...fleetBotTargetProperties,
+        manager_bot_id: { type: "string", description: "Id of the new manager." },
+        manager_bot_name: { type: "string", description: "Exact name of the new manager." },
+        top_level: {
+          type: "boolean",
+          description: "Report to nobody. Only a bot that reports to nobody can set this.",
+        },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
     name: "archive_bot",
     description:
-      "Archive a bot in this space, yourself included. Archiving stops its work and routines, hides it from the active list, and preserves its conversation, memory, and files for the user to restore or delete later. confirm_name must exactly match its name. Archiving yourself ends your work once this reply is sent.",
+      "Archive a bot in this space, yourself included. Archiving stops its work and routines, hides it from the active list, and preserves its conversation, memory, and files for the user to restore or delete later. Its reports then report to its manager. confirm_name must exactly match its name. Archiving yourself ends your work once this reply is sent.",
     inputSchema: {
       type: "object",
       properties: {

@@ -178,6 +178,7 @@ async function* spaceRecords(
       sectionId: bot.sectionId,
       archivedAt: isoOrNull(bot.archivedAt),
       parentBotId: ownBot(bot.parentBotId),
+      managerBotId: ownBot(bot.managerBotId),
       memoryScope: bot.memoryScope,
       voiceId: bot.voiceId,
       autoSpeak: bot.autoSpeak,

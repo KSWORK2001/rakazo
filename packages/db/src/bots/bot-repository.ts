@@ -88,6 +88,7 @@ function mapBot(
     sectionId: string | null;
     archivedAt: Date | null;
     parentBotId: string | null;
+    managerBotId?: string | null;
     memoryScope: string | null;
     createdAt: Date;
     updatedAt: Date;
@@ -134,6 +135,7 @@ function mapBot(
     unread: unreadFor(bot.thread),
     snoozedUntil: snoozedUntilFor(bot.thread),
     parentBotId: bot.parentBotId,
+    managerBotId: bot.managerBotId ?? null,
     memoryScope: bot.memoryScope as "isolated" | "shared" | null,
     threadId: bot.thread.id,
     preview,
@@ -479,6 +481,7 @@ export function createRepos(
         avatarSetPinned?: boolean;
         avatarFamily?: number;
         parentBotId?: string | null;
+        managerBotId?: string | null;
         computerMode?: ComputerMode;
         spawnKey?: string;
         modelProvider?: string | null;
@@ -594,6 +597,7 @@ export function createRepos(
               avatarSetPinned: input.avatarSetPinned ?? avatarSet !== defaultSet,
               position: (positions._max.position ?? -1) + 1,
               parentBotId: input.parentBotId ?? null,
+              managerBotId: input.managerBotId ?? null,
               computerId: computer.id,
               spawnKey,
               modelProvider,

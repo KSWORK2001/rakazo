@@ -8,7 +8,7 @@ import type {
   ThinkingLevel,
 } from "@rakazo/contracts";
 import { BOT_NAME_MAX_LENGTH, isBuiltinToolName, resolveBotAvatarSet } from "@rakazo/contracts";
-import { botModelKey, botModelState } from "@rakazo/core";
+import { botModelKey, botModelState, managerChoices } from "@rakazo/core";
 import { localizeModelEntry } from "@rakazo/i18n/model-provider";
 import {
   Button,
@@ -41,6 +41,7 @@ import {
   DescriptionGroup,
   ModelRow,
   PanelSection,
+  ReportsToRow,
   SettingsCard,
   SwitchRow,
   ToolsGroup,
@@ -85,8 +86,11 @@ export function BotSettings({
   onExport,
   onClear,
   focusModel = 0,
+  spaceBots = [],
 }: {
   bot: Bot;
+  /** The space's active bots, to pick who this one reports to. */
+  spaceBots?: readonly Pick<Bot, "id" | "name" | "managerBotId">[];
   view?: BotPanelView;
   onViewChange?: (view: BotPanelView) => void;
   onClose?: () => void;
@@ -103,6 +107,7 @@ export function BotSettings({
     computerMode?: ComputerMode;
     autoSpeak?: boolean;
     fleetManagement?: boolean;
+    managerBotId?: string | null;
     crossSpaceCommunication?: boolean;
     dailyCheckIns?: boolean;
     replyMode?: ReplyMode;
@@ -157,6 +162,9 @@ export function BotSettings({
   useEffect(() => setDailyCheckIns(bot.dailyCheckIns ?? true), [bot.dailyCheckIns]);
   const [fleetManagement, setFleetManagement] = useState(bot.fleetManagement);
   useEffect(() => setFleetManagement(bot.fleetManagement), [bot.fleetManagement]);
+  const [managerBotId, setManagerBotId] = useState(bot.managerBotId ?? null);
+  useEffect(() => setManagerBotId(bot.managerBotId ?? null), [bot.managerBotId]);
+  const managers = managerChoices(spaceBots, bot.id);
   const briefUpdatesLab = useLab("brief_updates");
   const [replyMode, setReplyMode] = useState(bot.replyMode);
   useEffect(() => setReplyMode(bot.replyMode), [bot.replyMode]);
@@ -246,6 +254,7 @@ export function BotSettings({
         avatarSet?: BotAvatarSet;
         notifyOnFinish?: boolean;
         fleetManagement?: boolean;
+        managerBotId?: string | null;
         crossSpaceCommunication?: boolean;
         dailyCheckIns?: boolean;
         replyMode?: ReplyMode;
@@ -310,6 +319,7 @@ export function BotSettings({
       avatarSet?: BotAvatarSet;
       notifyOnFinish?: boolean;
       fleetManagement?: boolean;
+      managerBotId?: string | null;
       crossSpaceCommunication?: boolean;
       dailyCheckIns?: boolean;
       replyMode?: ReplyMode;
@@ -331,6 +341,10 @@ export function BotSettings({
       }
       if (patchOverrides?.fleetManagement !== undefined) {
         await onSave({ fleetManagement: patchOverrides.fleetManagement });
+        return;
+      }
+      if (patchOverrides?.managerBotId !== undefined) {
+        await onSave({ managerBotId: patchOverrides.managerBotId });
         return;
       }
       if (patchOverrides?.replyMode !== undefined) {
@@ -442,6 +456,7 @@ export function BotSettings({
         setDailyCheckIns(!patchOverrides.dailyCheckIns);
       if (patchOverrides?.fleetManagement !== undefined)
         setFleetManagement(!patchOverrides.fleetManagement);
+      if (patchOverrides?.managerBotId !== undefined) setManagerBotId(bot.managerBotId ?? null);
       if (patchOverrides?.replyMode !== undefined)
         setReplyMode(patchOverrides.replyMode === "messages" ? "chat" : "messages");
       // A refused model, computer or voice change goes back to what the server still holds.
@@ -482,6 +497,7 @@ export function BotSettings({
     avatarSet?: BotAvatarSet;
     notifyOnFinish?: boolean;
     fleetManagement?: boolean;
+    managerBotId?: string | null;
     crossSpaceCommunication?: boolean;
     dailyCheckIns?: boolean;
     replyMode?: ReplyMode;
@@ -717,6 +733,17 @@ export function BotSettings({
                 disabled={saving}
                 onChange={(checked) => setComputerMode(checked ? "dedicated" : "team")}
               />
+              {managers.length ? (
+                <ReportsToRow
+                  ids={ids}
+                  bots={managers}
+                  managerBotId={managerBotId}
+                  onManagerChange={(next) => {
+                    setManagerBotId(next);
+                    void enqueueSave({ managerBotId: next });
+                  }}
+                />
+              ) : null}
               {/* Read only once the settings are open: listing versions reads object storage. */}
               {settingsOpen ? <ComputerHomeVersions botId={bot.id} /> : null}
               {changed.readAloud ? (

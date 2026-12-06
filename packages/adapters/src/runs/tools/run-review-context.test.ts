@@ -21,6 +21,8 @@ function reviewRun() {
       prisma: {
         routine: { findFirst },
         bot: {
+          findFirst: async ({ where }: { where: { id?: string } }) =>
+            where.id === "b" ? { managerBotId: null } : null,
           findMany: async ({ where }: { where: { id?: string } }) =>
             where.id === "child" ? [{ id: "child", name: "Child", thread: null }] : [],
         },

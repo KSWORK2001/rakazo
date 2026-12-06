@@ -174,6 +174,7 @@ export const NOT_CODE_CAPABLE_TOOLS: ReadonlySet<string> = new Set([
   "set_child_instructions",
   "set_child_bot_model",
   "create_child_routine",
+  "set_bot_manager",
   "archive_bot",
   "message_bot",
   "handoff_to_bot",

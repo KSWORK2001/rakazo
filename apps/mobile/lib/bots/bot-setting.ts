@@ -12,6 +12,7 @@ type BotSettingKey =
   | "dailyCheckIns"
   | "crossSpaceCommunication"
   | "fleetManagement"
+  | "managerBotId"
   | "replyMode";
 
 /**
@@ -42,13 +43,16 @@ export function botReadsIn(botId: string, spaceId = selectedSpaceId() ?? undefin
 export function useBotSetting<K extends BotSettingKey>(
   botId: string,
   key: K,
-  saved: NonNullable<Bot[K]>,
+  saved: Exclude<Bot[K], undefined>,
   options: {
-    onSaved?: (value: NonNullable<Bot[K]>, updated: RpcOutput<"bots/update">) => Promise<void>;
+    onSaved?: (
+      value: Exclude<Bot[K], undefined>,
+      updated: RpcOutput<"bots/update">,
+    ) => Promise<void>;
     onFailed: (error: Error) => void;
   },
 ) {
-  type Value = NonNullable<Bot[K]>;
+  type Value = Exclude<Bot[K], undefined>;
   const latest = useRef(saved);
   // Counts changes, so a failed write can tell a newer change replaced it.
   const changes = useRef(0);

@@ -1327,6 +1327,10 @@ model Bot {
   memoryScope       String?
   parent            Bot?              @relation("BotChildren", fields: [parentBotId], references: [id], onDelete: SetNull)
   children          Bot[]             @relation("BotChildren")
+  /// The bot this one reports to in the space's chart; null is top-level.
+  managerBotId      String?
+  manager           Bot?              @relation("BotReports", fields: [managerBotId], references: [id], onDelete: SetNull)
+  reports           Bot[]             @relation("BotReports")
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
   thread            Thread?           @relation("BotThread")
@@ -1379,6 +1383,7 @@ model Bot {
   @@index([sectionId])
   @@index([computerId])
   @@index([parentBotId])
+  @@index([managerBotId])
   @@index([modelCredentialId])
   @@map("bots")
   messagingInstallations MessagingInstallation[]

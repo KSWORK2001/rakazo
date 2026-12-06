@@ -32,6 +32,8 @@ function deps(current: Current) {
   const prisma = {
     bot: {
       findMany: vi.fn(async ({ where }: { where: { id: string } }) => [{ ...child, id: where.id }]),
+      // The caller reports to nobody, so it reaches every bot in the space.
+      findFirst: vi.fn(async () => ({ managerBotId: null })),
       findUniqueOrThrow: vi.fn(async () => current),
     },
   };

@@ -3,6 +3,7 @@ import type { MessageBlock } from "@rakazo/contracts";
 import { APP_USAGE_TODAY, disabledBuiltinToolSet } from "@rakazo/contracts";
 import {
   BACKGROUND_HELPER_TRIGGER,
+  chartRelations,
   chatAppConnectNote,
   HELPER_RESULT_TRIGGER,
   isAppConnectionFollowUp,
@@ -738,7 +739,7 @@ export async function selectRunTools(
   );
   // In a group the members are the room's; a bot elsewhere messages the Space's other bots. A
   // routine with its owner's computer messages none, nor reads their names and descriptions.
-  const teammates =
+  const teammates = chartRelations(
     conversationThread.groupId || ownerComputerRoutine
       ? []
       : await deps.prisma.bot.findMany({
@@ -748,10 +749,12 @@ export async function selectRunTools(
             id: { not: bot.id },
             thread: { isNot: null },
           },
-          select: { id: true, name: true, description: true },
+          select: { id: true, name: true, description: true, managerBotId: true },
           orderBy: { createdAt: "asc" },
           take: BOT_DIRECTORY_LIMIT,
-        });
+        }),
+    bot,
+  );
   // Another group the bot belongs to, which post_to_group can post into.
   const otherGroups = await deps.prisma.chatGroup.findMany({
     where: {

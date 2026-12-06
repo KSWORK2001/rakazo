@@ -57,6 +57,8 @@ export const BotSchema = z.object({
   /** Hidden from the viewer's chat list until then; past, the chat has just woken. */
   snoozedUntil: z.string().nullable().optional(),
   parentBotId: Id.nullable(),
+  /** The bot this one reports to; null or missing is top-level. */
+  managerBotId: Id.nullable().optional(),
   memoryScope: MemoryScopeSchema.nullable(),
   threadId: Id,
   preview: z.string(),
@@ -191,6 +193,8 @@ export const UpdateBotInput = z
     crossSpaceCommunication: z.boolean().optional(),
     dailyCheckIns: z.boolean().optional(),
     fleetManagement: z.boolean().optional(),
+    /** Who the bot reports to; null makes it top-level. */
+    managerBotId: Id.nullable().optional(),
     replyMode: ReplyModeSchema.optional(),
     disabledBuiltinTools: DisabledBuiltinToolsSchema.optional(),
     /** Replace the disabled tools only while this set still holds. */

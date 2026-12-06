@@ -48,6 +48,8 @@ export function renderBotDirectory(
     ...formatBotRosterLines(bots),
     "</teammate_directory>",
   ];
+  const reporting = reportingLine(bots);
+  if (reporting) lines.push(reporting);
   if (canMessage) {
     const work = canSchedule ? "recurring or computer-heavy" : "computer-heavy";
     const route = canSchedule
@@ -61,6 +63,22 @@ export function renderBotDirectory(
     lines.push("Use create_child_routine to schedule recurring work on the teammate who owns it.");
   }
   return lines.join("\n");
+}
+
+/** The reader's manager and reports, when it has either. */
+function reportingLine(bots: readonly BotAddress[]): string | undefined {
+  const manager = bots.find((bot) => bot.relation === "manager");
+  const reports = bots
+    .filter((bot) => bot.relation === "report")
+    .map((bot) => escapeDirectoryField(bot.name.trim()));
+  if (!manager && !reports.length) return undefined;
+  return [
+    manager ? `You report to ${escapeDirectoryField(manager.name.trim())}` : "You report to nobody",
+    reports.length
+      ? `; ${reports.join(", ")} ${reports.length > 1 ? "report" : "reports"} to you. Delegate work in a report's area to that report.`
+      : ".",
+    manager ? " Report back to your manager on work it gives you." : "",
+  ].join("");
 }
 
 /** Let bots address their groups from outside the group thread. */

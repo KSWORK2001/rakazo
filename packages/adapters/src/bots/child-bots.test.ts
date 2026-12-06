@@ -65,9 +65,13 @@ const context = {
   signal: new AbortController().signal,
 } satisfies AdapterContext;
 
+/** The asking bot reports to nobody, so it reaches every bot in the space. */
+const topLevelCaller = () => vi.fn().mockResolvedValue({ managerBotId: null });
+
 function noGroupMemberships() {
   return {
     $queryRaw: vi.fn().mockResolvedValue([{ id: "bot-1" }]),
+    $executeRaw: vi.fn().mockResolvedValue(0),
     chatGroup: {
       findMany: vi.fn().mockResolvedValue([]),
       deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
@@ -186,13 +190,37 @@ describe("spawned bot creation", () => {
   });
 });
 describe("spawned bot archival", () => {
-  it("scopes management to the space without requiring a creator", () => {
-    expect(managedBotsWhere({ spaceId: "space-1" })).toEqual({ spaceId: "space-1" });
+  it("lets a top-level bot reach the space and a managed bot only itself and those below", async () => {
+    const chart = [
+      { id: "ceo", managerBotId: null },
+      { id: "lead", managerBotId: "ceo" },
+      { id: "dev", managerBotId: "lead" },
+      { id: "peer", managerBotId: "ceo" },
+    ];
+    const prisma = {
+      bot: {
+        findFirst: vi.fn(
+          async ({ where }: { where: { id: string } }) =>
+            chart.find((bot) => bot.id === where.id) ?? null,
+        ),
+        findMany: vi.fn(async () => chart),
+      },
+    } as unknown as PrismaClient;
+    const caller = (botId: string) => ({ spaceId: "space-1", botId });
+    expect(await managedBotsWhere(prisma, caller("ceo"), { id: "dev" })).toEqual({
+      spaceId: "space-1",
+      id: "dev",
+    });
+    // The target's id must not replace the reach filter's.
+    expect(await managedBotsWhere(prisma, caller("lead"), { id: "peer" })).toEqual({
+      spaceId: "space-1",
+      AND: [{ id: { in: ["lead", "dev"] } }, { id: "peer" }],
+    });
   });
 
   it("refuses an out-of-scope bot before stopping work", async () => {
     const findMany = vi.fn().mockResolvedValue([]);
-    const prisma = { bot: { findMany } } as unknown as PrismaClient;
+    const prisma = { bot: { findMany, findFirst: topLevelCaller() } } as unknown as PrismaClient;
     expect(
       await archiveSpawnedBot(
         {
@@ -231,6 +259,7 @@ describe("spawned bot archival", () => {
     const archivedAt = new Date("2026-08-16T12:00:00.000Z");
     const prisma = {
       bot: {
+        findFirst: topLevelCaller(),
         findMany: vi.fn().mockResolvedValue([
           {
             id: "child-1",
@@ -299,6 +328,7 @@ describe("spawned bot archival", () => {
     const cancel = vi.fn().mockResolvedValue(undefined);
     const prisma = {
       bot: {
+        findFirst: topLevelCaller(),
         findMany: vi.fn().mockResolvedValue([
           {
             id: "self-1",
@@ -332,6 +362,7 @@ describe("spawned bot archival", () => {
             findMany: vi.fn().mockResolvedValue([]),
           },
           bot: { update: botUpdate },
+          $executeRaw: vi.fn().mockResolvedValue(0),
         }),
       ),
     } as unknown as PrismaClient;
@@ -2464,6 +2495,7 @@ describe("archiveBot", () => {
       const updateAttempt = vi.fn().mockResolvedValue({ count: 1 });
       const clearCheckpoints = vi.fn().mockResolvedValue({ count: 1 });
       const tx = {
+        $executeRaw: vi.fn().mockResolvedValue(0),
         run: {
           updateMany: updateRuns,
           updateManyAndReturn: updateRuns,

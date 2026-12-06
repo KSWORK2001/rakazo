@@ -153,6 +153,7 @@ export function ShellSidePanel({
             <BotSettings
               key={active.id}
               bot={active}
+              spaceBots={bots}
               view={botView}
               onViewChange={setPanel}
               onClose={() => setPanel(null)}

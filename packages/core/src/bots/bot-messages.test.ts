@@ -259,6 +259,29 @@ describe("directory", () => {
     },
   );
 
+  it("says who the reader reports to and who reports to it, only when it has either", () => {
+    const line = (relations: Array<"manager" | "report" | undefined>) =>
+      renderBotDirectory(
+        relations.map((relation, index) => ({
+          id: `b_${index}`,
+          name: `Bot ${index}`,
+          ...(relation ? { relation } : {}),
+        })),
+      )
+        ?.split("\n")
+        .find((text) => text.startsWith("You report to"));
+    expect(line([undefined, undefined])).toBeUndefined();
+    expect(line(["manager", "report", "report"])).toBe(
+      "You report to Bot 0; Bot 1, Bot 2 report to you. Delegate work in a report's area to that report. Report back to your manager on work it gives you.",
+    );
+    expect(line([undefined, "report"])).toBe(
+      "You report to nobody; Bot 1 reports to you. Delegate work in a report's area to that report.",
+    );
+    expect(line(["manager"])).toBe(
+      "You report to Bot 0. Report back to your manager on work it gives you.",
+    );
+  });
+
   it("treats directory fields as untrusted prompt data", () => {
     const directory =
       renderBotDirectory([

@@ -221,6 +221,9 @@ describe("schedule tools on another bot's routines", () => {
           steeringMessage: { findFirst: async () => null },
           bot: {
             findUnique: async () => ({ fleetManagement: input.fleetManagement ?? true }),
+            // The asking bot reports to nobody.
+            findFirst: async ({ where }: { where: { id?: string } }) =>
+              where.id === "bot-1" ? { managerBotId: null } : null,
             findMany: async ({ where }: { where: { id?: string; name?: string } }) =>
               [
                 { id: "child", name: "Child" },
@@ -230,7 +233,7 @@ describe("schedule tools on another bot's routines", () => {
         },
       },
       run: { trigger: input.trigger ?? "user", spaceId: "space-1", userId: "user-1" },
-      fleetRun: { spaceId: "space-1" },
+      fleetRun: { spaceId: "space-1", botId: "bot-1" },
       bot: { id: "bot-1", name: "Me" },
       thread: { id: "thread-1", groupId: null },
       state: {},

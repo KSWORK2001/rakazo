@@ -35,6 +35,12 @@ import { getLogger } from "@rakazo/logging";
 import type { FleetCardSummary } from "../approvals/approval-ask.js";
 import { approvalDetailLength, MAX_APPROVAL_SUMMARY_LENGTH } from "../approvals/approval-ask.js";
 import { attachedImageArtifactIds, resolveUpdateBotAvatar } from "../bots/bot-avatar.js";
+import {
+  activeChart,
+  managedBotIds,
+  managerChangeRefusal,
+  setBotManager,
+} from "../bots/bot-chart.js";
 import { createdByWhere, managedBotsWhere } from "../bots/child-bots.js";
 import { argumentGiven, parseUpdateBotPatch } from "../bots/update-bot-patch.js";
 import { stopCancelledGroupRuns } from "../computers/computer-idle.js";
@@ -153,6 +159,8 @@ function prepareByTool(
       return prepareChildModel(deps, run, args);
     case "create_child_routine":
       return prepareChildRoutine(deps, run, args, secrets);
+    case "set_bot_manager":
+      return prepareBotManager(deps, run, args);
   }
 }
 
@@ -214,6 +222,8 @@ async function prepareUpdateGroup(
   const removed = current.filter((member) => removeIds.includes(member.id));
   const notMember = removeIds.find((id) => !currentIds.has(id));
   if (notMember) return refuse(`Bot "${notMember}" is not in group "${singleLine(group.name)}".`);
+  const removable = removeIds.length ? await resolveBots(deps.prisma, run, { ids: removeIds }) : [];
+  if ("error" in removable) return removable;
   if (run.groupId === group.id && removeIds.includes(run.botId)) {
     return refuse("You cannot remove yourself from the group you are running in.");
   }
@@ -332,6 +342,86 @@ async function prepareChildModel(
       ...(thinkingLevel ? { thinkingLevel } : {}),
     },
     summary: { title: `Change the model of ${cardName(child.name)}?`, lines },
+  };
+}
+
+const TOP_LEVEL = "Nobody (top-level)";
+
+async function prepareBotManager(
+  deps: FleetPrepareDeps,
+  run: FleetRun,
+  args: Record<string, unknown>,
+): Promise<FleetPrepared> {
+  const managerId = text(args.manager_bot_id);
+  const managerName = text(args.manager_bot_name);
+  const topLevel = args.top_level === true;
+  if (topLevel === Boolean(managerId || managerName))
+    return refuse("Pass manager_bot_id, manager_bot_name or top_level: true.");
+  const child = await resolveBot(deps.prisma, run, args);
+  if ("error" in child) return child;
+  const manager = topLevel
+    ? null
+    : await resolveBot(deps.prisma, run, { bot_id: managerId, bot_name: managerName });
+  if (manager && "error" in manager) return manager;
+  const change = { botId: child.id, managerBotId: manager?.id ?? null, actorBotId: run.botId };
+  const refusal = managerChangeRefusal(await activeChart(deps.prisma, run.spaceId), change);
+  if (refusal) return refuse(refusal);
+  if (child.managerBotId === change.managerBotId) return refuse("That bot already reports there.");
+  // The current manager may be outside the caller's reach, so it is read by id, not resolved.
+  const previous = child.managerBotId
+    ? await deps.prisma.bot.findUnique({
+        where: { id: child.managerBotId },
+        select: { name: true },
+      })
+    : null;
+  return {
+    ok: true,
+    canonical: {
+      botId: child.id,
+      botName: child.name,
+      managerBotId: change.managerBotId,
+      managerName: manager?.name ?? null,
+      previousManagerBotId: child.managerBotId,
+    },
+    summary: {
+      title: `Change who ${cardName(child.name)} reports to?`,
+      lines: [
+        `From: ${previous ? cardName(previous.name) : TOP_LEVEL}`,
+        `To: ${manager ? cardName(manager.name) : TOP_LEVEL}`,
+      ],
+    },
+  };
+}
+
+/** Apply the approved reporting line; the chart and the caller's reach are checked again. */
+export async function setFleetBotManager(
+  deps: Pick<FleetDeps, "prisma" | "events">,
+  run: FleetRun,
+  canonical: Record<string, unknown>,
+): Promise<{ ok: true; botId: string; name: string; reportsTo: string } | { error: string }> {
+  const botId = text(canonical.botId);
+  if (
+    !botId ||
+    canonical.managerBotId === undefined ||
+    canonical.previousManagerBotId === undefined
+  )
+    return { error: "The approved change is incomplete." };
+  const set = await setBotManager(
+    { prisma: deps.prisma, notify: (threadId, seq) => deps.events.notify(threadId, seq) },
+    {
+      spaceId: run.spaceId,
+      botId,
+      managerBotId: text(canonical.managerBotId) ?? null,
+      actorBotId: run.botId,
+      expectedManagerBotId: text(canonical.previousManagerBotId) ?? null,
+    },
+  );
+  if ("error" in set) return set;
+  return {
+    ok: true,
+    botId,
+    name: singleLine(String(canonical.botName ?? "")),
+    reportsTo: canonical.managerName ? singleLine(String(canonical.managerName)) : TOP_LEVEL,
   };
 }
 
@@ -500,6 +590,10 @@ type FleetBot = {
   section: string | null;
   pinned: boolean;
   createdByMe: boolean;
+  /** The id of the bot it reports to; null is top-level. */
+  reportsTo: string | null;
+  /** Whether the caller may change it: see managedBotIds. */
+  canManage: boolean;
   /** As update_bot's own read shows it; a bot on the space default is marked "(default)". */
   model: string;
   /** "default" when the bot follows the space's default thinking level. */
@@ -518,7 +612,7 @@ export type FleetListing = {
   sections: string[];
   truncated: boolean;
   /** With `bot_id`: its settings, and what an instruction edit must start from. */
-  bot?: Omit<FleetBot, "section" | "pinned" | "createdByMe"> & {
+  bot?: Omit<FleetBot, "section" | "pinned" | "createdByMe" | "canManage"> & {
     notifyOnFinish: boolean;
     dailyCheckIns: boolean;
     readAloud: boolean;
@@ -558,6 +652,7 @@ export async function listFleet(
         replyMode: true,
         instructions: true,
         instructionHistory: true,
+        managerBotId: true,
       },
     });
     const model =
@@ -568,6 +663,7 @@ export async function listFleet(
       id: child.id,
       name: singleLine(child.name),
       description: row.description,
+      reportsTo: row.managerBotId,
       model,
       thinkingLevel: row.thinkingLevel ?? "default",
       notifyOnFinish: row.notifyOnFinish,
@@ -579,9 +675,10 @@ export async function listFleet(
     };
   }
   if (detail) return { bot: detail, bots: [], groups: [], sections: [], truncated: false };
-  const [bots, groups, sections, fallback] = await Promise.all([
+  const [bots, groups, sections, fallback, managed] = await Promise.all([
+    // The whole space, so the caller sees the chart; canManage marks its reach.
     prisma.bot.findMany({
-      where: activeBotsWhere(run),
+      where: { spaceId: run.spaceId, archivedAt: null },
       select: {
         id: true,
         name: true,
@@ -591,6 +688,7 @@ export async function listFleet(
         modelProvider: true,
         modelId: true,
         thinkingLevel: true,
+        managerBotId: true,
       },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       take: FLEET_BOT_LIMIT + 1,
@@ -603,6 +701,7 @@ export async function listFleet(
       take: FLEET_SECTION_LIMIT + 1,
     }),
     deps.modelChange.defaultModel(),
+    managedBotIds(prisma, run),
   ]);
   const listedBots = bots.slice(0, FLEET_BOT_LIMIT);
   // Only the listed bots need the creator flag, so this read is bounded by the bot cap.
@@ -623,6 +722,8 @@ export async function listFleet(
       section: bot.section ? singleLine(bot.section.name) : null,
       pinned: bot.pinned,
       createdByMe: childIds.has(bot.id),
+      reportsTo: bot.managerBotId ?? null,
+      canManage: managed === "all" || managed.has(bot.id),
       // Everyone's model in one read, so nobody has to ask each bot to inspect itself.
       model: botModelLabel(bot, fallback),
       thinkingLevel: bot.thinkingLevel ?? "default",
@@ -1140,12 +1241,18 @@ const botSelect = {
   modelProvider: true,
   modelId: true,
   thinkingLevel: true,
+  managerBotId: true,
   userId: true,
   thread: { select: { id: true } },
 } satisfies Prisma.BotSelect;
 
-function activeBotsWhere(run: FleetRun): Prisma.BotWhereInput {
-  return { ...managedBotsWhere(run), archivedAt: null };
+/** The active bots matching `target` within the caller's reach. */
+function activeBotsWhere(
+  prisma: PrismaClient,
+  run: FleetRun,
+  target: Prisma.BotWhereInput,
+): Promise<Prisma.BotWhereInput> {
+  return managedBotsWhere(prisma, run, { archivedAt: null, ...target });
 }
 
 /** Exact ids or exact names, in the order given; every one must match exactly one active bot. */
@@ -1157,23 +1264,22 @@ async function resolveBots(
   const ids = input.ids ?? [];
   const names = input.names ?? [];
   const rows = await prisma.bot.findMany({
-    where: {
-      ...activeBotsWhere(run),
-      ...(ids.length ? { id: { in: ids } } : { name: { in: names } }),
-    },
+    where: await activeBotsWhere(
+      prisma,
+      run,
+      ids.length ? { id: { in: ids } } : { name: { in: names } },
+    ),
     select: { id: true, name: true },
   });
   const members: Member[] = [];
   for (const id of ids) {
     const row = rows.find((candidate) => candidate.id === id);
-    if (!row) return refuse(`No bot with id "${id}". Call list_fleet for ids.`);
+    if (!row) return refuse(await missingBot(prisma, run, { id }));
     members.push({ id: row.id, name: row.name });
   }
   for (const name of names) {
     const matching = rows.filter((candidate) => candidate.name === name);
-    if (matching.length === 0) {
-      return refuse(`No bot named "${name}". Call list_fleet and pass bot_id.`);
-    }
+    if (matching.length === 0) return refuse(await missingBot(prisma, run, { name }));
     if (matching.length > 1) {
       return refuse(`More than one bot is named "${name}". Pass bot_id instead.`);
     }
@@ -1182,7 +1288,7 @@ async function resolveBots(
   return members;
 }
 
-/** One active bot in the current user’s space, by `bot_id` or exact `bot_name`. */
+/** One active bot within the caller's reach, by `bot_id` or exact `bot_name`. */
 export async function resolveBot(
   prisma: PrismaClient,
   run: FleetRun,
@@ -1192,9 +1298,9 @@ export async function resolveBot(
   const name = text(args.bot_name);
   if (id && name) return refuse("Pass bot_id or bot_name, not both.");
   if (!id && !name) return refuse("Pass bot_id or bot_name.");
-  const target = id ? { id } : { name };
+  const target = id ? { id } : { name: name! };
   const bots = await prisma.bot.findMany({
-    where: { ...activeBotsWhere(run), ...target },
+    where: await activeBotsWhere(prisma, run, target),
     select: botSelect,
     take: 2,
   });
@@ -1202,11 +1308,27 @@ export async function resolveBot(
     return refuse(`More than one bot is named "${name}". Pass bot_id instead.`);
   }
   if (bots[0]) return bots[0];
-  return refuse(
-    id
-      ? `No bot with id "${id}". Call list_fleet for ids.`
-      : `No bot named "${name}". Call list_fleet and pass bot_id.`,
-  );
+  return refuse(await missingBot(prisma, run, target));
+}
+
+const OUTSIDE_REACH =
+  "That bot is not below you in the chart, so you cannot change it. list_fleet marks the bots you can manage with canManage.";
+
+/** Why no bot the caller manages matched: none exists, or it is outside the caller's reach. */
+async function missingBot(
+  prisma: PrismaClient,
+  run: FleetRun,
+  target: { id: string } | { name: string },
+): Promise<string> {
+  const [exists] = await prisma.bot.findMany({
+    where: { spaceId: run.spaceId, archivedAt: null, ...target },
+    select: { id: true },
+    take: 1,
+  });
+  if (exists) return OUTSIDE_REACH;
+  return "id" in target
+    ? `No bot with id "${target.id}". Call list_fleet for ids.`
+    : `No bot named "${target.name}". Call list_fleet and pass bot_id.`;
 }
 
 /** One active group of the space, by `group_id` or exact `group_name`. Groups have no creator. */
