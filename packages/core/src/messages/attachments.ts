@@ -16,7 +16,7 @@ import {
 import { askOptionLetter, isQuestionAskBlock } from "../asks/ask-kind.js";
 import { sliceWellFormed } from "../primitives/utf8.js";
 import { isApprovalAskBlock, isSecretAskBlock } from "../runs/action-approval.js";
-import { skippedImageMarker } from "./attachments.prompt.js";
+import { skippedImageMarker, WITHDRAWN_ASK_MARKER } from "./attachments.prompt.js";
 import { productTextLines } from "./product-text.js";
 
 export class AttachmentValidationError extends Error {
@@ -323,6 +323,7 @@ function blockHistoryText(block: MessageBlock): string {
           )
       : [];
     const question = `${block.text}${options.join("")}${detail}`;
+    if (block.withdrawn) return `${question}\n${WITHDRAWN_ASK_MARKER}`;
     if (block.status !== "answered" || !block.answer) return question;
     const choice = block.actions?.find((action) => action.id === block.answer);
     return `${question}\nAnswer: ${choice?.label ?? block.answer}`;

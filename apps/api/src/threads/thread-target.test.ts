@@ -2306,7 +2306,7 @@ describe("sendThreadMessage", () => {
   );
 
   it.each(["bot", "group"] as const)(
-    "%s sends preserve approvals and retire older questions before starting new work",
+    "%s sends withdraw approvals and retire older questions before starting new work",
     async (kind) => {
       for (const approval of [false, true]) {
         const ask = {
@@ -2330,7 +2330,10 @@ describe("sendThreadMessage", () => {
         };
         const tx = {
           space: { findUnique: vi.fn(async () => null) },
-          externalEffect: { deleteMany: vi.fn(async () => ({ count: 0 })) },
+          externalEffect: {
+            deleteMany: vi.fn(async () => ({ count: 0 })),
+            updateMany: vi.fn(async () => ({ count: 1 })),
+          },
           user: { findMany: vi.fn().mockResolvedValue([]) },
           spaceMember: { count: vi.fn().mockResolvedValue(1) },
           $executeRaw: vi.fn(async () => 0),
@@ -2413,25 +2416,31 @@ describe("sendThreadMessage", () => {
             { text: "Keep working", mentions: ["bot-a"], clientNonce: "nonce-new" },
           ),
         ).resolves.toMatchObject({ runId: "run-new", runIds: ["run-new"] });
+        expect(tx.run.updateMany).toHaveBeenCalledWith({
+          where: expect.objectContaining({ id: "run-waiting" }),
+          data: expect.objectContaining({ status: "cancelled" }),
+        });
+        expect(tx.message.update).toHaveBeenCalledWith({
+          where: { id: "ask-old" },
+          data: {
+            blocks: [
+              approval
+                ? expect.objectContaining({ status: "answered", answer: "deny", withdrawn: true })
+                : expect.objectContaining({
+                    status: "answered",
+                    answer: "Keep working",
+                    answerMessageId: "msg-new",
+                  }),
+            ],
+          },
+        });
         if (approval) {
-          expect(tx.run.updateMany).not.toHaveBeenCalled();
+          expect(tx.externalEffect.updateMany).toHaveBeenCalledWith({
+            where: { id: { in: ["effect-1"] }, runId: "run-waiting", status: "intended" },
+            data: { status: "denied" },
+          });
         } else {
-          expect(tx.run.updateMany).toHaveBeenCalledWith({
-            where: expect.objectContaining({ id: "run-waiting" }),
-            data: expect.objectContaining({ status: "cancelled" }),
-          });
-          expect(tx.message.update).toHaveBeenCalledWith({
-            where: { id: "ask-old" },
-            data: {
-              blocks: [
-                expect.objectContaining({
-                  status: "answered",
-                  answer: "Keep working",
-                  answerMessageId: "msg-new",
-                }),
-              ],
-            },
-          });
+          expect(tx.externalEffect.updateMany).not.toHaveBeenCalled();
         }
         expect(tx.steeringMessage.create).not.toHaveBeenCalled();
         expect(tx.message.update).toHaveBeenCalledWith({

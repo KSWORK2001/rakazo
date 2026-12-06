@@ -35,13 +35,14 @@ When a bot needs a yes, it posts a card in the chat showing exactly what it want
 - **Always allow this tool**, or **Always allow** a site: stop asking for it.
 - **Deny**: the bot doesn't do it and carries on.
 
-Cards never block the chat. Keep talking to the bot, and answer the card whenever you're ready. You
-get a notification when a bot is waiting on you, if notifications are on in the bot's settings.
+Cards never block the chat. Sending the bot a new message instead of answering withdraws the card:
+the action isn't done, and the bot reads your message and asks again if it still needs to. You get
+a notification when a bot is waiting on you, if notifications are on in the bot's settings.
 
 An approval card from a run nobody is watching, such as a routine, a webhook or another bot's
 message, expires after 30 minutes by default. The bot doesn't do that action and says so in its
 reply. `UNATTENDED_APPROVAL_EXPIRE_AFTER_MS` changes that window for the whole deployment (see
-[configuration](./self-host-configuration.md)); a card from a chat someone is in stays open until answered.
+[configuration](./self-host-configuration.md)); a card from a chat someone is in stays open until answered or withdrawn by a new message.
 
 ## Allow and Block lists
 
