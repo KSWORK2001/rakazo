@@ -14,6 +14,22 @@ const VOICE_TOO_LARGE = "Voice response is too large.";
 
 export type VoiceErrorBody = { error?: string; code?: string };
 
+/** How long dictation uses the device's own recognizer after the connected transcriber failed. */
+export const TRANSCRIBER_RETRY_AFTER_MS = 2 * 60_000;
+
+/** Remembers a failed transcriber, so dictation falls back to the device's recognizer for a while. */
+export function transcriberFallback(now: () => number = Date.now) {
+  let failedAt: number | undefined;
+  return {
+    fail() {
+      failedAt = now();
+    },
+    get active() {
+      return failedAt !== undefined && now() - failedAt < TRANSCRIBER_RETRY_AFTER_MS;
+    },
+  };
+}
+
 export function readVoiceAudio(response: Response, signal: AbortSignal): Promise<Uint8Array> {
   return readResponseWithin(response, {
     maxBytes: MAX_VOICE_AUDIO_BYTES,

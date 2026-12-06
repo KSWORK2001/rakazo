@@ -1302,6 +1302,39 @@ describe("dictation engine choice", () => {
     },
   );
 
+  it.each([
+    ["uses the browser after a transcriber failure", false],
+    ["keeps the server after a refused consent", true],
+  ])("next preferServer dictation %s", async (_label, refused) => {
+    stubRecorderFallback(
+      vi.fn(async () => Response.json({ error: "Speech server is down." }, { status: 502 })),
+    );
+    if (refused) {
+      vi.mocked(ensureVoiceConsent).mockRejectedValueOnce(new Error("Not allowed."));
+    }
+    const start = vi.fn();
+    vi.stubGlobal("window", {
+      SpeechRecognition: class {
+        start = start;
+        abort() {}
+      },
+    });
+    const dictation = new Dictation();
+    const listen = () =>
+      dictation.listen({ mode: "hold", transcribe: true, preferServer: true, onFinal: vi.fn() });
+    await listen();
+    dictation.submitHold();
+    await vi.waitFor(() =>
+      expect(dictation.state.error).toBe(
+        refused ? "Not allowed." : "Speech server is down. Try again to use browser dictation.",
+      ),
+    );
+    await listen();
+    expect(start).toHaveBeenCalledTimes(refused ? 0 : 1);
+    expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(refused ? 2 : 1);
+    dictation.stop();
+  });
+
   it("falls back only for service failures when transcription is connected", () => {
     expect(webSpeechNeedsServerFallback("network", true)).toBe(true);
     expect(webSpeechNeedsServerFallback("service-not-allowed", true)).toBe(true);

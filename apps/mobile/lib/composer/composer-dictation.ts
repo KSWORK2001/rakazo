@@ -3,6 +3,7 @@ import {
   AiConsentBlocked,
   recognitionLocaleTag,
   requestDeadline,
+  transcriberFallback,
   VOICE_RESPONSE_TIMEOUT_MS,
 } from "@rakazo/core";
 import { useNavigation, useRouter } from "expo-router";
@@ -25,6 +26,9 @@ export type ComposerDictationStatus = "idle" | "listening" | "transcribing";
 
 /** How long a session hidden during setup waits for the app to come back from a prompt. */
 const RETURN_FROM_PROMPT_MS = 1_000;
+
+/** After the connected transcriber fails, dictation uses the phone's recognizer for a while. */
+const transcriber = transcriberFallback();
 
 function untilActive(timeoutMs: number): Promise<void> {
   return new Promise((resolve) => {
@@ -51,11 +55,14 @@ type Session = {
   hidden: boolean;
   /** Runs once the words are in, when the session ends without a cancel or a failure. */
   afterWords?: () => void;
+  /** The transcriber failed this session and the phone's recognizer can take the next one. */
+  transcriberFailed?: boolean;
 };
 
 /**
  * Tap to dictate into the message box, tap again to stop. It takes the same path a call would:
- * the phone's own recognizer when device voice is on, otherwise the connected voice provider.
+ * the phone's own recognizer when device voice is on, otherwise the connected voice provider,
+ * except that the phone's recognizer stands in for a while after the provider fails.
  */
 export function useComposerDictation({
   disabled,
@@ -181,7 +188,13 @@ export function useComposerDictation({
       );
       return;
     }
-    if (plan.kind === "provider" && plan.transcribe) {
+    const fallBack =
+      plan.kind === "provider" &&
+      plan.transcribe &&
+      transcriber.active &&
+      (await dictation.available());
+    if (session.current !== mine) return;
+    if (plan.kind === "provider" && plan.transcribe && !fallBack) {
       const requestContext = await captureApiRequestContext();
       if (session.current !== mine) return;
       await ensureVoiceConsent(requestContext);
@@ -217,9 +230,13 @@ export function useComposerDictation({
         text = clip ? await transcribeClip(clip, deadline.signal, requestContext) : "";
       } catch (error) {
         // A stall surfaces as the deadline's own message; a cancel stays a cancel.
-        throw deadline.signal.aborted && !mine.cancel.signal.aborted
-          ? deadline.signal.reason
-          : error;
+        const failure =
+          deadline.signal.aborted && !mine.cancel.signal.aborted ? deadline.signal.reason : error;
+        if (!mine.cancel.signal.aborted && !(failure instanceof AiConsentBlocked)) {
+          transcriber.fail();
+          mine.transcriberFailed = await dictation.available();
+        }
+        throw failure;
       } finally {
         deadline.dispose();
       }
@@ -279,7 +296,14 @@ export function useComposerDictation({
     start(mine).catch((error: unknown) => {
       mine.cancel.abort();
       if (!end(mine) || error instanceof AiConsentBlocked) return;
-      Alert.alert(t`Could not dictate`, errorText(error, t`Try again.`));
+      const message = errorText(
+        error,
+        mine.transcriberFailed ? t`Could not transcribe that.` : t`Try again.`,
+      );
+      Alert.alert(
+        t`Could not dictate`,
+        mine.transcriberFailed ? t`${message} Try again to use the phone's dictation.` : message,
+      );
     });
   }
 

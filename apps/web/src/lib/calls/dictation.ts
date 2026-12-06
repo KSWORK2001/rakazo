@@ -5,6 +5,7 @@ import {
   readJsonObjectWithin,
   recognitionLocaleTag,
   speechLocaleTag,
+  transcriberFallback,
   VOICE_RESPONSE_TIMEOUT_MS,
   withAbort,
 } from "@rakazo/core";
@@ -235,6 +236,10 @@ export class Dictation {
   private onFinal: ((text: string) => void) | null = null;
   /** Mode of the running session: an endpoint turn reports back even without words. */
   private mode: DictationMode | null = null;
+  /** After the connected transcriber fails, `preferServer` dictation uses the browser for a while. */
+  private transcriber = transcriberFallback();
+  /** This session would fall back to the browser if the transcriber fails. */
+  private offerFallback = false;
 
   subscribe(fn: (s: DictationSnapshot) => void): () => void {
     this.watchers.add(fn);
@@ -327,13 +332,16 @@ export class Dictation {
     this.mode = opts.mode;
     this.set({ status: "listening", transcript: "" });
     const transcribe = Boolean(opts.transcribe);
+    this.offerFallback = Boolean(opts.preferServer) && webSpeechAvailable();
+    const fallBack = this.offerFallback && this.transcriber.active;
     // Desktop system speech is a fallback for an unconfigured transcription provider.
     // An unknown capability is not a refusal: a device whose browser cannot hold the
     // microphone open goes to the server even before the voice status has loaded.
     if (
-      opts.autoLanguage ||
-      (opts.preferServer && opts.transcribe) ||
-      usesServerDictation(opts.transcribe)
+      !fallBack &&
+      (opts.autoLanguage ||
+        (opts.preferServer && opts.transcribe) ||
+        usesServerDictation(opts.transcribe))
     ) {
       await this.listenRecorder(
         mine,
@@ -349,7 +357,8 @@ export class Dictation {
         opts.mode,
         opts.endpointMs ?? ENDPOINT_SILENCE_MS,
         mine,
-        transcribe,
+        // The transcriber just failed, so don't hand the microphone back to it.
+        transcribe && !fallBack,
         spaceId,
       );
       return;
@@ -692,9 +701,12 @@ export class Dictation {
     const timedOutMessage = t`Transcription request timed out.`;
     const couldNotTranscribe = t`Could not transcribe that recording.`;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    // Only a failure after consent is the transcriber's; a refusal must not reach the browser's.
+    let sent = false;
     try {
       await ensureVoiceConsent(spaceId, undefined, abort.signal);
       if (this.token !== mine) return;
+      sent = true;
       timer = setTimeout(() => abort.abort(new Error(timedOutMessage)), VOICE_RESPONSE_TIMEOUT_MS);
       const audioBase64 = await blobToBase64(blob);
       if (this.token !== mine) return;
@@ -720,8 +732,11 @@ export class Dictation {
       const body = await readTranscriptionBody(res, abort.signal);
       if (this.token !== mine) return;
       if (!res.ok) {
-        if (body.code === "AI_CONSENT_REQUIRED") invalidateVoiceConsent();
-        this.failListening(mine, voiceAccountErrorText(body) ?? body.error ?? couldNotTranscribe);
+        const message = voiceAccountErrorText(body) ?? body.error ?? couldNotTranscribe;
+        if (body.code === "AI_CONSENT_REQUIRED") {
+          invalidateVoiceConsent();
+          this.failListening(mine, message);
+        } else this.failTranscriber(mine, message);
         return;
       }
       // The recorder captures fresh audio, so matching words are intentional repetitions.
@@ -736,11 +751,11 @@ export class Dictation {
       // means the deadline timer fired. Browsers may reject fetch as AbortError
       // instead of signal.reason; surface the timeout either way.
       if (this.token !== mine) return;
-      if (abort.signal.aborted || (error instanceof Error && error.name === "AbortError")) {
-        this.failListening(mine, timedOutMessage);
-        return;
-      }
-      this.failListening(mine, errorText(error, couldNotTranscribe));
+      const timedOut =
+        abort.signal.aborted || (error instanceof Error && error.name === "AbortError");
+      const message = timedOut ? timedOutMessage : errorText(error, couldNotTranscribe);
+      if (sent) this.failTranscriber(mine, message);
+      else this.failListening(mine, message);
     } finally {
       clearTimeout(timer);
       if (this.transcribeAbort === abort) this.transcribeAbort = null;
@@ -753,6 +768,16 @@ export class Dictation {
       return;
     }
     this.finish(this.snapshot.transcript, this.token);
+  }
+
+  /** The transcriber could not answer: say so, and dictate with the browser for a while. */
+  private failTranscriber(mine: number, message: string) {
+    if (this.token !== mine) return;
+    this.transcriber.fail();
+    this.failListening(
+      mine,
+      this.offerFallback ? t`${message} Try again to use browser dictation.` : message,
+    );
   }
 
   private failListening(mine: number, message: string, showError = false) {
