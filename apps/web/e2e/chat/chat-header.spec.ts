@@ -7,7 +7,7 @@ import {
   signup,
 } from "../helpers/helpers";
 
-test("the chat header floats over the transcript", async ({ page }, testInfo) => {
+test("the chat header is a bar the transcript scrolls under", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await signup(page, `chat-header-${Date.now()}@rakazo.test`, "password12", "Sample");
   await completeOnboarding(page);
@@ -52,27 +52,24 @@ test("the chat header floats over the transcript", async ({ page }, testInfo) =>
       headerZ: getComputedStyle(headerElement).zIndex,
     };
   });
-  // The fade is the transcript's top clearance, so it is invisible while the chat is at the top.
-  expect(layout.transcriptPadding).toBe(84);
+  // The bar is the transcript's top clearance, so no message starts under it.
+  expect(layout.transcriptPadding).toBe(52);
   expect(layout.transcriptScrollPadding).toBe(layout.transcriptPadding);
   expect(Math.abs(layout.fadeHeight - layout.transcriptPadding)).toBeLessThanOrEqual(1);
   expect(layout.fadeTop).toBe(layout.transcriptTop);
   expect(layout.fadeLeft).toBe(layout.transcriptLeft);
   expect(Math.abs(layout.fadeWidth - layout.transcriptWidth)).toBeLessThanOrEqual(1);
-  // The header stays above the fade, so its pills never blur.
+  // The header's buttons sit above the bar.
   expect(Number(layout.headerZ)).toBeGreaterThan(Number(layout.fadeZ));
 
-  const effect = await fade.evaluate((element) => {
-    const before = getComputedStyle(element, "::before");
-    return { filter: before.backdropFilter, mask: before.maskImage };
-  });
-  expect(effect.filter).toContain("blur(20px)");
-  expect(effect.mask).toContain("linear-gradient");
+  // The bar is opaque, so messages scrolled under it never show through.
+  const barColor = await fade.evaluate((element) => getComputedStyle(element).backgroundColor);
+  expect(barColor).not.toContain("rgba");
 
   const header = await page.getByTestId("bot-settings-trigger").boundingBox();
   const scroller = await transcript.boundingBox();
   if (!header || !scroller) throw new Error("missing chat layout");
-  // Messages scroll under the floating header rather than stopping below a bar.
+  // Messages scroll under the header's bar, so its gaps still scroll the transcript.
   expect(scroller.y).toBeLessThan(header.y);
   const gapHitsTranscript = await page.evaluate(
     ({ x, y }) => Boolean(document.elementFromPoint(x, y)?.closest('[data-testid="transcript"]')),
@@ -88,7 +85,7 @@ test("the chat header floats over the transcript", async ({ page }, testInfo) =>
       (value) => document.documentElement.setAttribute("data-theme", value),
       theme,
     );
-    await captureScreenshot(page, testInfo, `chat-header-floating-${theme}`);
+    await captureScreenshot(page, testInfo, `chat-header-scrolled-${theme}`);
   }
 
   await transcript.evaluate((element) => {
@@ -122,7 +119,7 @@ test("the chat header floats over the transcript", async ({ page }, testInfo) =>
       fadeHeight: fadeElement.getBoundingClientRect().height,
     };
   });
-  expect(narrow.padding).toBe(80);
+  expect(narrow.padding).toBe(52);
   expect(narrow.scrollPadding).toBe(narrow.padding);
-  expect(narrow.fadeHeight).toBe(80);
+  expect(narrow.fadeHeight).toBe(52);
 });

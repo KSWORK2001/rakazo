@@ -14,7 +14,7 @@ import { MessagePinsMenu } from "./message-pins";
 
 const MeetingsDialog = lazy(() => import("../meetings/meetings-dialog"));
 
-/** The floating header over the transcript: navigation, the chat's name, call and invite. */
+/** The header bar over the transcript: navigation, the chat's name, call and invite. */
 export function ChatHeader({
   inGroup,
   active,
@@ -50,12 +50,12 @@ export function ChatHeader({
   return (
     <div
       data-testid="chat-header"
-      className="pointer-events-none absolute inset-x-0 top-0 z-10 grid grid-cols-[1fr_minmax(0,auto)_1fr] items-center gap-2 px-3 pt-2 pb-3 md:px-[22px] [&_button]:pointer-events-auto"
+      className="pointer-events-none absolute inset-x-0 top-0 z-10 grid grid-cols-[1fr_minmax(0,auto)_1fr] h-(--chat-top-clearance) items-center gap-2 px-3 md:px-[22px] [&_button]:pointer-events-auto"
     >
       <div className="flex items-center gap-2">
         {macChrome ? <WindowChrome className="md:hidden" /> : null}
         <Button
-          variant="floating"
+          variant="ghost"
           size="icon-lg"
           data-navigation-trigger=""
           aria-label={t`Open navigation`}
@@ -69,7 +69,7 @@ export function ChatHeader({
       {/* With no bot or group the chip has nothing to open, so it is left out. */}
       {inGroup || active ? (
         <Button
-          variant="floating"
+          variant="ghost"
           data-testid="bot-settings-trigger"
           aria-expanded={panelOpen}
           onClick={onTogglePanel}
@@ -104,14 +104,14 @@ export function ChatHeader({
         {phoneCallsEnabled && !inGroup && active ? (
           <IconTooltip label={inCall ? t`Open call` : t`Call`}>
             <Button
-              variant="floating"
+              variant="ghost"
               size="icon-lg"
               data-testid="call-button"
               aria-label={inCall ? t`Open call` : t`Call`}
               onClick={() => onCall(active)}
               data-active={inCall ? "" : undefined}
               data-voice-ready={voiceReady ? "" : undefined}
-              className="app-no-drag"
+              className="app-no-drag data-active:bg-accent"
             >
               <Phone strokeWidth={1.75} className="size-4.5" />
             </Button>
@@ -123,7 +123,7 @@ export function ChatHeader({
         {referral && !inGroup && active ? (
           <IconTooltip label={t`Invite a friend`}>
             <Button
-              variant="floating"
+              variant="ghost"
               size="icon-lg"
               aria-label={t`Invite a friend`}
               onClick={() => setInviteOpen(true)}
@@ -160,7 +160,7 @@ function MeetingsControl({ botId }: { botId: string }) {
     <>
       <IconTooltip label={t`Meetings`}>
         <Button
-          variant="floating"
+          variant="ghost"
           size="icon-lg"
           aria-label={t`Meetings`}
           onClick={() => setView("meetings")}
