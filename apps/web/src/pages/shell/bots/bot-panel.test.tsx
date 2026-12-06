@@ -920,3 +920,33 @@ describe("BotSettings cached data", () => {
     expect(patch).not.toHaveProperty("name");
   });
 });
+
+describe("BotSettings reporting line", () => {
+  it("offers every other bot except the ones below it, and saves the pick", async () => {
+    await act(async () => {
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <BotSettings
+            bot={bot()}
+            spaceBots={[
+              { id: "bot-1", name: "Ada", managerBotId: null },
+              { id: "bot-2", name: "Grace", managerBotId: null },
+              { id: "bot-3", name: "Linus", managerBotId: "bot-1" },
+            ]}
+            onSave={onSave}
+            onExport={onExport}
+            onClear={() => undefined}
+          />
+        </QueryClientProvider>,
+      );
+    });
+    await act(flush);
+    const options = await openOptions(
+      container.querySelector<HTMLElement>('[role="combobox"][id$="-reports-to"]')!,
+    );
+    expect(options.map((option) => option.textContent)).toEqual(["Nobody", "Grace"]);
+    await act(async () => options[1]!.click());
+    await act(flush);
+    expect(onSave).toHaveBeenCalledWith({ managerBotId: "bot-2" });
+  });
+});

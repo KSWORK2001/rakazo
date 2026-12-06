@@ -88,7 +88,13 @@ function groupRun() {
     deps: {
       prisma: {
         routine: { count, findMany, findFirst, deleteMany, updateMany },
-        bot: { findMany: findBots },
+        bot: {
+          findMany: findBots,
+          // The asking bot reports to nobody.
+          findFirst: vi.fn(async ({ where }: { where: { id?: string } }) =>
+            where.id === "b" ? { managerBotId: null } : null,
+          ),
+        },
         scratchpadItem: { findMany: vi.fn(async () => []) },
         taughtSkill: { findMany: vi.fn(async () => []) },
         space: { findFirst: vi.fn(async () => null) },

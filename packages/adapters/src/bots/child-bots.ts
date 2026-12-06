@@ -51,6 +51,7 @@ import { wakeRun } from "../runs/wakeups/wake-run.js";
 import { removePiBotSessions } from "../runtime/pi/pi-session.js";
 import { forgetPageShareSecrets } from "../secrets/vault/page-share-secrets.js";
 import { removeAgentHome, removeAgentHomeFolders } from "../storage/home.js";
+import { managedBotIds, moveReportsUp } from "./bot-chart.js";
 
 export function confirmSpawnedBotName(confirmName: string, botName: string) {
   if (confirmName !== botName) {
@@ -100,8 +101,9 @@ export async function spawnBot(
       description: (input.description ?? "").trim().slice(0, BOT_DESCRIPTION_MAX_LENGTH),
       instructions: (input.instructions ?? "").trim().slice(0, BOT_INSTRUCTIONS_MAX_LENGTH),
       notifyOnFinish: true,
-      // Creation provenance only; bots remain peers in the roster.
+      // The parent is creation provenance; the spawned bot starts out reporting to its creator.
       parentBotId: input.spawnedBy.id,
+      managerBotId: input.spawnedBy.id,
       spawnKey: input.spawnKey,
       computerMode: input.computerMode,
       initialMessage: {
@@ -240,9 +242,20 @@ type LifecycleBot = {
   webhookSecretId?: string | null;
 };
 
-/** Management stays within the current space, whichever member created the bot. */
-export function managedBotsWhere(caller: { spaceId: string }): Prisma.BotWhereInput {
-  return { spaceId: caller.spaceId };
+/**
+ * The bots matching `target` that `caller` may manage, in the current space whichever member
+ * created them: all of them when it reports to nobody, otherwise itself and the bots below it.
+ */
+export async function managedBotsWhere(
+  prisma: PrismaClient,
+  caller: { spaceId: string; botId: string },
+  target: Prisma.BotWhereInput = {},
+): Promise<Prisma.BotWhereInput> {
+  const managed = await managedBotIds(prisma, caller);
+  // AND keeps a target id from replacing the reach filter's own.
+  return managed === "all"
+    ? { spaceId: caller.spaceId, ...target }
+    : { spaceId: caller.spaceId, AND: [{ id: { in: [...managed] } }, target] };
 }
 
 /**
@@ -273,10 +286,11 @@ export async function archiveSpawnedBot(
 
   // Archived bots stay eligible so retries can reconcile unfinished cleanup.
   const matches = await deps.prisma.bot.findMany({
-    where: {
-      ...managedBotsWhere(input),
-      ...(input.botId ? { id: input.botId } : { name: confirmName }),
-    },
+    where: await managedBotsWhere(
+      deps.prisma,
+      { spaceId: input.spaceId, botId: input.spawnedByBotId },
+      input.botId ? { id: input.botId } : { name: confirmName },
+    ),
     take: 2,
   });
 
@@ -296,7 +310,11 @@ export async function archiveSpawnedBot(
   const confirmed = confirmSpawnedBotName(confirmName, target.name);
   if (!confirmed.ok) return confirmed;
   const self = target.id === input.spawnedByBotId;
-  await archiveBot(deps, target, context, self ? { keepRunId: input.runId } : undefined);
+  const archived = await archiveBot(deps, target, context, {
+    actorBotId: input.spawnedByBotId,
+    ...(self ? { keepRunId: input.runId } : {}),
+  });
+  if (!archived) return { error: "That bot is no longer below you. Refusing to archive." };
   return { ok: true as const, botId: target.id, name: target.name };
 }
 
@@ -304,8 +322,9 @@ export async function archiveBot(
   deps: BotLifecycleDeps,
   bot: LifecycleBot,
   context: AdapterContext,
-  options?: { keepRunId?: string },
-) {
+  /** `actorBotId`: the bot asking, which must still manage `bot` once the chart is locked. */
+  options?: { keepRunId?: string; actorBotId?: string },
+): Promise<boolean> {
   const [dedicated, activeRuns, activeRoutines] = await Promise.all([
     deps.prisma.computer.findUnique({
       where: {
@@ -332,6 +351,8 @@ export async function archiveBot(
   ]);
   const now = new Date();
   const cancelledRuns = await deps.prisma.$transaction(async (tx) => {
+    // First: the chart lock comes before any bot row, as in setBotManager.
+    if (!(await moveReportsUp(tx, bot, options?.actorBotId))) return null;
     const cancelled = await cancelRunsInTransaction(tx, activeRuns, now);
     // The routines that were on are marked, so restoring the bot turns the same ones back on.
     await tx.routine.updateMany({
@@ -371,6 +392,7 @@ export async function archiveBot(
     });
     return cancelled;
   });
+  if (!cancelledRuns) return false;
   // Activity leaves out archived bots' runs, and their routines are paused.
   await deps.events?.publishSpaceChange?.(bot.spaceId, "runs");
   await deps.events?.publishSpaceChange?.(bot.spaceId, "routines");
@@ -395,6 +417,7 @@ export async function archiveBot(
     });
     await recordComputerRunEnd(deps.prisma, currentDedicated, "stopped");
   }
+  return true;
 }
 
 export async function destroyBot(
@@ -448,6 +471,8 @@ export async function destroyBot(
   // Deleting the bot deletes its thread, so this waits out snapshot reads holding that row.
   const deletion = await withTransactionRetry(() =>
     deps.prisma.$transaction(async (tx) => {
+      // As on archive, its reports move up to its manager; the chart lock comes first.
+      await moveReportsUp(tx, bot);
       const locked = await tx.$queryRaw<Array<{ id: string; webhookSecretId: string | null }>>`
         SELECT id, "webhookSecretId"
         FROM bots

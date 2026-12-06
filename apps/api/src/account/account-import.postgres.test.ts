@@ -44,8 +44,9 @@ function sourceRecords(): AccountExportRecord[] {
       position: 1,
       sectionId: "src-section",
       archivedAt: null,
-      // Its parent comes later in the file.
+      // Its parent and manager come later in the file.
       parentBotId: "src-bot-parent",
+      managerBotId: "src-bot-parent",
       memoryScope: null,
       voiceId: null,
       autoSpeak: false,
@@ -75,6 +76,8 @@ function sourceRecords(): AccountExportRecord[] {
       sectionId: null,
       archivedAt: null,
       parentBotId: null,
+      // An edited archive whose two bots report to each other.
+      managerBotId: "src-bot-child",
       memoryScope: null,
       voiceId: null,
       autoSpeak: false,
@@ -460,6 +463,8 @@ describePostgres("account import (PostgreSQL)", () => {
     expect(bots).toHaveLength(2);
     expect(bots.every((bot) => bot.userId === userId && !bot.id.startsWith("src-"))).toBe(true);
     expect(child.parentBotId).toBe(parent.id);
+    expect(child.managerBotId).toBe(parent.id);
+    expect(parent.managerBotId).toBeNull();
     expect(child.pinned).toBe(true);
     expect(child.fleetManagement).toBe(false);
     expect(child.replyMode).toBe("messages");

@@ -14,6 +14,7 @@ import {
   botModelState,
   DEFAULT_BOT_AVATAR_COLOR,
   MODEL_SEARCH_THRESHOLD,
+  managerChoices,
 } from "@rakazo/core";
 import { localizeModelEntry } from "@rakazo/i18n/model-provider";
 import { thinkingLevelLabel } from "@rakazo/i18n/thinking-level";
@@ -151,6 +152,10 @@ function BotSettings() {
   const replyMode = useBotSetting(botId, "replyMode", bot?.replyMode ?? "chat", {
     onFailed: saveFailed,
   });
+  const manager = useBotSetting(botId, "managerBotId", bot?.managerBotId ?? null, {
+    onFailed: saveFailed,
+  });
+  const managers = managerChoices(useScreenQuery(rpcQuery("bots/list")).data ?? NO_BOTS, botId);
   // Save leaves the screen, so it waits for the settings that save at once.
   const settingsSaving =
     nameSetting.pending ||
@@ -158,6 +163,7 @@ function BotSettings() {
     dailyCheckIns.pending ||
     crossSpace.pending ||
     fleet.pending ||
+    manager.pending ||
     replyMode.pending;
 
   // The form starts from the bot as read; a later read moves only the fields not edited since.
@@ -602,6 +608,22 @@ function BotSettings() {
               {computerMaintenanceRows}
               {computerHomeVersionRows}
             </SettingsGroup>
+            {managers.length ? (
+              <SettingsGroup>
+                <MenuPicker
+                  label={t`Reports to`}
+                  choices={[
+                    { key: "", label: t`Nobody` },
+                    ...managers.map((other) => ({ key: other.id, label: other.name })),
+                  ]}
+                  value={manager.value ?? ""}
+                  onChange={(key) => {
+                    setError(null);
+                    manager.set(key || null);
+                  }}
+                />
+              </SettingsGroup>
+            ) : null}
             {changed?.readAloud || deviceVoiceEnabled ? (
               <SettingsGroup label={t`Voice`}>
                 {changed?.readAloud ? (
@@ -850,6 +872,7 @@ function BotSettings() {
 }
 
 const NO_MODELS: MobileModel[] = [];
+const NO_BOTS: Bot[] = [];
 const NO_CREDENTIALS: MobileModelCredential[] = [];
 
 const styles = StyleSheet.create({

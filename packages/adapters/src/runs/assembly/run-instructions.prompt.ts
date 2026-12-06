@@ -293,7 +293,10 @@ function fleetClause(
     approval.length
       ? `${listWords(approval)} ${approval.length > 1 ? "need" : "needs"} the owner's approval; the card shows what will run.`
       : undefined,
-    "You can edit, re-model or schedule any bot in your current space.",
+    "If you report to nobody you can manage every bot in your space; otherwise only yourself and the bots below you in the reporting chart.",
+    names.has("set_bot_manager")
+      ? "set_bot_manager changes who a bot reports to; no bot can change its own manager."
+      : undefined,
     delegates
       ? "Subagents cannot use bot management tools; make these changes yourself."
       : undefined,
@@ -485,7 +488,7 @@ export function userTurnInstructions(parts: {
     offeredBuiltinClause(
       parts.disabledBuiltinTools,
       "archive_bot",
-      "archive_bot safely archives a bot in this space, yourself included. Use it when the user asks to remove a bot, or when another bot is finished and unused. The user can restore it or permanently delete it later. confirm_name must exactly match its name.",
+      "archive_bot safely archives a bot in this space, yourself included. Use it when the user asks to remove a bot, or when another bot is finished and unused. Its reports then report to its manager. The user can restore it or permanently delete it later. confirm_name must exactly match its name.",
     ),
     fleetClause(
       parts.offeredFleetTools,

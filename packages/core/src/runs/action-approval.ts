@@ -96,6 +96,8 @@ const APPROVAL_REQUIRED_BUILTIN_TOOLS = new Set([
   "send_email",
   "create_space",
   "set_child_bot_model",
+  // Changes which bots may manage which.
+  "set_bot_manager",
 ]);
 const EXPLICIT_APPROVAL_BUILTIN_TOOLS = new Set([
   // Permanent: the owner sees the exact address before it is theirs for good.

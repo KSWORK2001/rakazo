@@ -28,6 +28,7 @@ type FakeBot = {
   spaceId?: string;
   userId?: string;
   parentBotId?: string | null;
+  managerBotId?: string | null;
   archivedAt?: Date | null;
   modelProvider?: string | null;
   modelId?: string | null;
@@ -75,6 +76,14 @@ function matches(value: unknown, condition: unknown): boolean {
   return value === condition;
 }
 
+function whereMatches(row: Record<string, unknown>, where: Record<string, unknown>): boolean {
+  return Object.entries(where).every(([key, condition]) =>
+    key === "AND"
+      ? (condition as Array<Record<string, unknown>>).every((part) => whereMatches(row, part))
+      : matches(row[key], condition),
+  );
+}
+
 function fakeFleet(input: {
   bots?: FakeBot[];
   groups?: FakeGroup[];
@@ -103,11 +112,13 @@ function fakeFleet(input: {
   const prisma = {
     bot: {
       findMany: vi.fn(async ({ where }: { where: Record<string, unknown> }) =>
-        bots.filter((bot) =>
-          Object.entries(where).every(([key, condition]) =>
-            matches(bot[key as keyof typeof bot], condition),
-          ),
-        ),
+        bots.filter((bot) => whereMatches(bot, where)),
+      ),
+      // The calling bot reports to nobody unless a test lists it.
+      findFirst: vi.fn(
+        async ({ where }: { where: Record<string, unknown> }) =>
+          bots.find((bot) => whereMatches(bot, where)) ??
+          (where.id === run.botId ? { id: run.botId, managerBotId: null } : null),
       ),
       findUniqueOrThrow: vi.fn(async ({ where }: { where: { id: string } }) =>
         bots.find((bot) => bot.id === where.id),
@@ -1138,6 +1149,8 @@ describe("listFleet", () => {
           section: null,
           pinned: false,
           createdByMe: false,
+          reportsTo: null,
+          canManage: true,
           model: "Default model (default)",
           thinkingLevel: "default",
         },
@@ -1148,6 +1161,8 @@ describe("listFleet", () => {
           section: "Research",
           pinned: true,
           createdByMe: true,
+          reportsTo: null,
+          canManage: true,
           model: "claude-old (Anthropic)",
           thinkingLevel: "default",
         },
@@ -2097,4 +2112,111 @@ describe("space bot management", () => {
       expect(prisma.bot.update).not.toHaveBeenCalled();
     },
   );
+});
+
+describe("reporting chart", () => {
+  // Ops ── Designer (the caller) ── Scout ── Writer; the twins report to nobody.
+  const managers: Record<string, string> = {
+    "bot-self": "bot-ops",
+    "bot-scout": "bot-self",
+    "bot-writer": "bot-scout",
+  };
+  const chart = {
+    ...fleet,
+    bots: fleet.bots.map((bot) => ({ ...bot, managerBotId: managers[bot.id] ?? null })),
+  };
+
+  it("lists the whole space and marks what a managed bot can reach", async () => {
+    const { deps } = fakeFleet(chart);
+    const listed = await listFleet(deps, run, {});
+    if ("error" in listed) throw new Error(listed.error);
+    expect(listed.bots.map(({ id, reportsTo, canManage }) => [id, reportsTo, canManage])).toEqual([
+      ["bot-self", "bot-ops", true],
+      ["bot-scout", "bot-self", true],
+      ["bot-writer", "bot-scout", true],
+      ["bot-ops", null, false],
+      ["bot-twin-1", null, false],
+      ["bot-twin-2", null, false],
+    ]);
+  });
+
+  it("refuses to read or change a bot outside a managed bot's reach", async () => {
+    const { deps } = fakeFleet(chart);
+    const outside = expect.stringMatching(/^That bot is not below you in the chart/);
+    expect(await listFleet(deps, run, { bot_id: "bot-ops" })).toEqual({ error: outside });
+    expect(
+      await prepareFleetRequest(deps, run, "set_child_bot_model", {
+        bot_id: "bot-ops",
+        clear: true,
+      }),
+    ).toEqual({ ok: false, error: outside });
+    expect(
+      await prepareFleetRequest(deps, run, "create_group", {
+        name: "Mixed",
+        bot_ids: ["bot-scout", "bot-twin-1"],
+      }),
+    ).toEqual({ ok: false, error: outside });
+  });
+
+  it("refuses a name shared with a bot outside reach, naming the argument to pass", async () => {
+    const { deps } = fakeFleet({
+      ...chart,
+      bots: chart.bots.map((bot) =>
+        bot.id === "bot-twin-1" ? { ...bot, managerBotId: "bot-self" } : bot,
+      ),
+    });
+    expect(
+      await prepareFleetRequest(deps, run, "set_child_bot_model", {
+        bot_name: "Twin",
+        clear: true,
+      }),
+    ).toEqual({ ok: false, error: 'More than one bot is named "Twin". Pass bot_id instead.' });
+    expect(
+      await prepareFleetRequest(deps, run, "set_bot_manager", {
+        bot_id: "bot-writer",
+        manager_bot_name: "Twin",
+      }),
+    ).toEqual({
+      ok: false,
+      error: 'More than one bot is named "Twin". Pass manager_bot_id instead.',
+    });
+  });
+
+  it("shows where a bot reports now and after, and stores ids", async () => {
+    const { deps } = fakeFleet(chart);
+    expect(
+      await prepareFleetRequest(deps, run, "set_bot_manager", {
+        bot_id: "bot-writer",
+        manager_bot_name: "Designer",
+      }),
+    ).toEqual({
+      ok: true,
+      canonical: {
+        botId: "bot-writer",
+        botName: "Writer",
+        managerBotId: "bot-self",
+        managerName: "Designer",
+        previousManagerBotId: "bot-scout",
+      },
+      summary: { title: "Change who Writer reports to?", lines: ["From: Scout", "To: Designer"] },
+    });
+  });
+
+  it("keeps a managed bot from moving itself or raising a bot to the top", async () => {
+    const { deps } = fakeFleet(chart);
+    const move = (args: Record<string, unknown>) =>
+      prepareFleetRequest(deps, run, "set_bot_manager", args);
+    expect(await move({ bot_id: "bot-self", manager_bot_id: "bot-scout" })).toEqual({
+      ok: false,
+      error: "You cannot change who you report to.",
+    });
+    expect(await move({ bot_id: "bot-scout", top_level: true })).toEqual({
+      ok: false,
+      error: "Only a bot that reports to nobody can make a bot top-level.",
+    });
+    expect(await move({ bot_id: "bot-scout", manager_bot_id: "bot-writer" })).toEqual({
+      ok: false,
+      error: expect.stringMatching(/loop/),
+    });
+  });
 });

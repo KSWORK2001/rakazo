@@ -51,7 +51,7 @@ import {
   vaultImportLogin,
   vaultImportOrigin,
 } from "@rakazo/contracts";
-import { ClientError, displayName } from "@rakazo/core";
+import { ClientError, displayName, duplicateBotName } from "@rakazo/core";
 import type { Prisma } from "@rakazo/db";
 import {
   botModelCredentialAfter,
@@ -76,6 +76,7 @@ import {
   previewAgentImport,
 } from "../bots/agent-import.js";
 import { deleteAgentSecret, listAgentSecrets, putAgentSecret } from "../bots/agent-secrets.js";
+import { updateBotManager } from "../bots/bot-manager.js";
 import { loadBotForRemoval } from "../bots/bot-removal.js";
 import { createBotFromTemplate, listBotTemplates } from "../bots/bot-templates.js";
 import { botIntroPrompt } from "../bots/hidden-turns.prompt.js";
@@ -476,6 +477,9 @@ export function botsRoutes(ctx: RouterContext) {
         });
         if (!modelChange.ok) throw new ORPCError("BAD_REQUEST", { message: modelChange.error });
         if (!existing.thread) throw new IsolationError();
+        // First, so a refused reporting line leaves the rest of the save unapplied.
+        if (input.managerBotId !== undefined)
+          await updateBotManager(deps, context.actor.spaceId, input.botId, input.managerBotId);
         const owner =
           input.avatarSet || input.followDefaultAvatarSet
             ? await deps.prisma.user.findUniqueOrThrow({
@@ -992,9 +996,4 @@ export function botsRoutes(ctx: RouterContext) {
       }),
     },
   };
-}
-
-function duplicateBotName(name: string) {
-  const label = displayName(name, "");
-  return label ? `${label.slice(0, 75)} copy` : "";
 }

@@ -65,3 +65,9 @@ export function displayMessageBlock(
       return block;
   }
 }
+
+/** The name a duplicated bot starts with. */
+export function duplicateBotName(name: string): string {
+  const label = displayName(name, "");
+  return label ? `${label.slice(0, 75)} copy` : "";
+}

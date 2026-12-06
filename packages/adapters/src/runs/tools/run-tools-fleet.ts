@@ -34,6 +34,7 @@ import {
   organizeBot,
   setChildBotModel,
   setChildInstructions,
+  setFleetBotManager,
   updateFleetGroup,
   updateOwnBotFromTool,
 } from "../../tools/fleet-tools.js";
@@ -276,6 +277,11 @@ export const fleetTools: ToolHandlers = {
     const { deps } = ctx;
     const { args } = call;
     return call.finish(await createChildRoutine(deps, ctx.fleetRun, args));
+  },
+  async set_bot_manager(ctx, call) {
+    const { deps } = ctx;
+    const { args } = call;
+    return call.finish(await setFleetBotManager(deps, ctx.fleetRun, args));
   },
   async update_bot(ctx, call) {
     const { deps, run, bot, thread, context } = ctx;

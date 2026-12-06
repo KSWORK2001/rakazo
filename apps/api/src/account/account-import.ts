@@ -30,7 +30,8 @@ import {
   attachmentSizeLabel,
   resolveBotAvatarSet,
 } from "@rakazo/contracts";
-import { organicAvatarFamily, STOPPED_HELPER_RESULT } from "@rakazo/core";
+import type { ChartRow } from "@rakazo/core";
+import { botsBelow, organicAvatarFamily, STOPPED_HELPER_RESULT } from "@rakazo/core";
 import {
   createRepos,
   createSpaceForMember,
@@ -330,6 +331,7 @@ class SpaceImport {
   readonly seenPageVersions = new Set<string>();
   readonly artifacts = new Map<string, PendingArtifact>();
   readonly parentLinks: Array<{ botId: string; parentBotId: string }> = [];
+  readonly managerLinks: Array<{ botId: string; managerBotId: string }> = [];
   readonly homes = new Map<string, string>();
   readonly receivedArtifacts = new Set<string>();
   readonly receivedHomeFiles = new Set<string>();
@@ -580,6 +582,16 @@ class AccountImporter implements ArchiveSink {
         const parentBotId = space.ids.get(link.parentBotId);
         if (parentBotId)
           await prisma.bot.update({ where: { id: link.botId }, data: { parentBotId } });
+      }
+      // An edited archive can hold a loop, which no top-level bot would reach; the closing link
+      // is dropped.
+      const chart: ChartRow[] = [];
+      for (const link of space.managerLinks) {
+        const managerBotId = space.ids.get(link.managerBotId);
+        if (!managerBotId || [link.botId, ...botsBelow(chart, link.botId)].includes(managerBotId))
+          continue;
+        chart.push({ id: link.botId, managerBotId });
+        await prisma.bot.update({ where: { id: link.botId }, data: { managerBotId } });
       }
       if (space.boardId)
         await prisma.board.update({
@@ -957,6 +969,8 @@ class AccountImporter implements ArchiveSink {
     });
     if (record.parentBotId)
       space.parentLinks.push({ botId: bot.id, parentBotId: record.parentBotId });
+    if (record.managerBotId)
+      space.managerLinks.push({ botId: bot.id, managerBotId: record.managerBotId });
   }
 
   private async writeMessages(space: SpaceImport) {

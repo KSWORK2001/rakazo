@@ -23,6 +23,8 @@ export interface BotAddress {
   id: string;
   name: string;
   description?: string;
+  /** This bot's place relative to the reader in the reporting chart. */
+  relation?: "manager" | "report";
 }
 
 export function clampBotMessage(text: string): string {

@@ -65,9 +65,13 @@ const context = {
   signal: new AbortController().signal,
 } satisfies AdapterContext;
 
+/** The asking bot reports to nobody, so it reaches every bot in the space. */
+const topLevelCaller = () => vi.fn().mockResolvedValue({ managerBotId: null });
+
 function noGroupMemberships() {
   return {
     $queryRaw: vi.fn().mockResolvedValue([{ id: "bot-1" }]),
+    $executeRaw: vi.fn().mockResolvedValue(0),
     chatGroup: {
       findMany: vi.fn().mockResolvedValue([]),
       deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
@@ -186,13 +190,37 @@ describe("spawned bot creation", () => {
   });
 });
 describe("spawned bot archival", () => {
-  it("scopes management to the space without requiring a creator", () => {
-    expect(managedBotsWhere({ spaceId: "space-1" })).toEqual({ spaceId: "space-1" });
+  it("lets a top-level bot reach the space and a managed bot only itself and those below", async () => {
+    const chart = [
+      { id: "ceo", managerBotId: null },
+      { id: "lead", managerBotId: "ceo" },
+      { id: "dev", managerBotId: "lead" },
+      { id: "peer", managerBotId: "ceo" },
+    ];
+    const prisma = {
+      bot: {
+        findFirst: vi.fn(
+          async ({ where }: { where: { id: string } }) =>
+            chart.find((bot) => bot.id === where.id) ?? null,
+        ),
+        findMany: vi.fn(async () => chart),
+      },
+    } as unknown as PrismaClient;
+    const caller = (botId: string) => ({ spaceId: "space-1", botId });
+    expect(await managedBotsWhere(prisma, caller("ceo"), { id: "dev" })).toEqual({
+      spaceId: "space-1",
+      id: "dev",
+    });
+    // The target's id must not replace the reach filter's.
+    expect(await managedBotsWhere(prisma, caller("lead"), { id: "peer" })).toEqual({
+      spaceId: "space-1",
+      AND: [{ id: { in: ["lead", "dev"] } }, { id: "peer" }],
+    });
   });
 
   it("refuses an out-of-scope bot before stopping work", async () => {
     const findMany = vi.fn().mockResolvedValue([]);
-    const prisma = { bot: { findMany } } as unknown as PrismaClient;
+    const prisma = { bot: { findMany, findFirst: topLevelCaller() } } as unknown as PrismaClient;
     expect(
       await archiveSpawnedBot(
         {
@@ -231,6 +259,7 @@ describe("spawned bot archival", () => {
     const archivedAt = new Date("2026-08-16T12:00:00.000Z");
     const prisma = {
       bot: {
+        findFirst: topLevelCaller(),
         findMany: vi.fn().mockResolvedValue([
           {
             id: "child-1",
@@ -256,7 +285,7 @@ describe("spawned bot archival", () => {
             updateMany: vi.fn().mockResolvedValue({ count: 0 }),
             findMany: vi.fn().mockResolvedValue([]),
           },
-          bot: { update: vi.fn().mockResolvedValue({}) },
+          bot: { update: vi.fn().mockResolvedValue({}), findFirst: topLevelCaller() },
         }),
       ),
     } as unknown as PrismaClient;
@@ -299,6 +328,7 @@ describe("spawned bot archival", () => {
     const cancel = vi.fn().mockResolvedValue(undefined);
     const prisma = {
       bot: {
+        findFirst: topLevelCaller(),
         findMany: vi.fn().mockResolvedValue([
           {
             id: "self-1",
@@ -331,7 +361,8 @@ describe("spawned bot archival", () => {
             updateMany: vi.fn().mockResolvedValue({ count: 0 }),
             findMany: vi.fn().mockResolvedValue([]),
           },
-          bot: { update: botUpdate },
+          bot: { update: botUpdate, findFirst: topLevelCaller() },
+          $executeRaw: vi.fn().mockResolvedValue(0),
         }),
       ),
     } as unknown as PrismaClient;
@@ -520,8 +551,10 @@ describe("destroyBot", () => {
         controlBotId: null,
       }),
     });
-    expect(executeRaw).toHaveBeenCalledOnce();
-    expect(executeRaw.mock.calls[0]?.slice(1)).toEqual([
+    // The chart lock, then its reports moving up to its manager, then its memories.
+    expect(executeRaw).toHaveBeenCalledTimes(3);
+    expect(String(executeRaw.mock.calls[1]?.[0])).toContain('SET "managerBotId"');
+    expect(executeRaw.mock.calls[2]?.slice(1)).toEqual([
       "Archived bots/Researcher (bot-1)",
       "bot-1",
     ]);
@@ -555,6 +588,7 @@ describe("destroyBot", () => {
     const transaction = vi.fn(async (callback: (tx: unknown) => Promise<unknown>) =>
       callback({
         $queryRaw: vi.fn().mockResolvedValue([]),
+        $executeRaw: vi.fn().mockResolvedValue(0),
         artifact: { findMany: vi.fn(), deleteMany: vi.fn() },
         pageImage: { findMany: vi.fn().mockResolvedValue([]) },
         page: {
@@ -911,9 +945,10 @@ describe("destroyBot", () => {
         deleteGroups.mock.invocationCallOrder[0]!,
       );
       // Preserving the deleted bot's personal documents remains independent of dissolved chats.
-      expect(preservePersonal).toHaveBeenCalledTimes(deleteMemories ? 0 : 1);
-      if (!deleteMemories)
-        expect(String(preservePersonal.mock.calls[0]![0])).toContain("memory_documents");
+      const memoryMoves = preservePersonal.mock.calls.filter(([query]) =>
+        String(query).includes("memory_documents"),
+      );
+      expect(memoryMoves).toHaveLength(deleteMemories ? 0 : 1);
     },
   );
 
@@ -985,6 +1020,7 @@ describe("destroyBot", () => {
       $transaction: vi.fn(async (callback: (tx: unknown) => Promise<unknown>) =>
         callback({
           $queryRaw: vi.fn().mockResolvedValue([{ id: "bot-1" }]),
+          $executeRaw: vi.fn().mockResolvedValue(0),
           artifact: {
             findMany: vi.fn().mockResolvedValue([]),
             deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
@@ -2464,6 +2500,7 @@ describe("archiveBot", () => {
       const updateAttempt = vi.fn().mockResolvedValue({ count: 1 });
       const clearCheckpoints = vi.fn().mockResolvedValue({ count: 1 });
       const tx = {
+        $executeRaw: vi.fn().mockResolvedValue(0),
         run: {
           updateMany: updateRuns,
           updateManyAndReturn: updateRuns,
@@ -2923,6 +2960,7 @@ function deletionPrisma(team: { id: string }) {
   const transaction = vi.fn(async (callback: (tx: unknown) => Promise<unknown>) =>
     callback({
       $queryRaw: vi.fn().mockResolvedValue([{ id: "bot-1" }]),
+      $executeRaw: vi.fn().mockResolvedValue(0),
       chatGroup: {
         findMany: vi.fn().mockResolvedValue([]),
         deleteMany: vi.fn().mockResolvedValue({ count: 0 }),

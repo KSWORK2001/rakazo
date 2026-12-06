@@ -1,8 +1,9 @@
 # Bots that manage bots
 
 A bot can manage your other active bots: create groups, organize the sidebar, rewrite
-their instructions, pick their model and schedule them. This works on your active bots in the
-current space, whoever created them. It is controlled per bot and is on for new bots.
+their instructions, pick their model, schedule them, move them in the reporting chart and archive
+them. This works on active bots in the current space, whoever created them, within the bot's
+reach in the chart. It is controlled per bot and is on for new bots.
 
 ## Settings
 
@@ -14,6 +15,32 @@ the Electron desktop app (which hosts the web UI) and mobile bot settings.
   [**Import data**](./account.md) restores the exported setting.
 - It is checked again each time a tool is called, so turning it off takes effect immediately.
 - Subagents get none of the bot management tools, not even `list_fleet`.
+
+## Reporting chart
+
+Each bot reports to one other bot in its space, or to nobody, which makes it top-level. A space can
+have several top-level bots.
+
+- A bot created by another bot reports to the bot that created it. Bots you create, and bots that
+  existed before the chart, start top-level.
+- Change it in a bot's settings under **Reports to**, on web, the desktop app and mobile. **Nobody**
+  makes the bot top-level. The picker leaves out the bot itself and the bots below it, so the chart
+  never loops.
+- Archiving or deleting a bot moves its reports up to its manager. An archived bot keeps its own
+  line, so restoring it puts it back under the same manager.
+- Account export and import keep the chart.
+
+A bot's place in the chart sets which bots it may manage:
+
+- A top-level bot may manage every active bot in the space.
+- A bot with a manager may manage only itself and the bots below it: its reports, theirs, and so
+  on. It cannot read another bot's instructions or change its routines, model or groups outside
+  that reach.
+- No bot can change who it reports to. Only a top-level bot can make another bot top-level.
+- The **Manage other bots** switch still turns all of it off for that bot.
+
+Bots learn their place from their teammate list, which names their manager and their reports, and
+from `list_fleet`.
 
 ## Which runs can use the bot management tools
 
@@ -30,8 +57,9 @@ A follow-up counts as yours only when its source message was written by you.
 
 ## Tools
 
-- `list_fleet`: lists active bots, groups and sections, and marks the bots the caller created. With
-  `bot_id`, it instead returns only that bot's full instructions and current version.
+- `list_fleet`: lists the space's active bots, groups and sections. Each bot shows who it reports
+  to (`reportsTo`), whether the caller may manage it (`canManage`), and whether the caller created it.
+  With `bot_id`, it instead returns only that bot's full instructions and current version.
 - `create_group`: creates a group from existing bots.
 - `update_group`: renames a group or adds and removes members.
 - `organize_bot`: sets a section (`section`), clears it (`clear_section: true`) or sets a pin on a bot
@@ -43,14 +71,15 @@ A follow-up counts as yours only when its source message was written by you.
   with `list_fleet`.
 - `set_child_bot_model`: sets or clears another bot's model and thinking level.
 - `create_child_routine`: schedules a prompt for another bot, or starts it on a webhook, Git event, chat message or email.
+- `set_bot_manager`: changes who a bot reports to, or makes it top-level with `top_level: true`.
 - `archive_bot`: archives another bot after confirming its exact name. It cannot archive itself.
 
 ## Approval
 
 In Ask and Auto, `set_child_instructions` and `set_child_bot_model` always show an approval card.
 Auto-review and "Always allow" do not skip it, and the card offers allow or deny only.
-`create_group`, `update_group`, `create_child_routine` and `archive_bot` follow the space's approval
-mode like any other action. Never ask runs all of them. For group, instruction, model and routine
+`create_group`, `update_group`, `create_child_routine`, `set_bot_manager` and `archive_bot` follow
+the space's approval mode like any other action. Never ask runs all of them. For group, instruction, model and routine
 changes, the card lists what will actually run, resolved before the pause:
 
 - Create group: the name and every member.
@@ -59,6 +88,7 @@ changes, the card lists what will actually run, resolved before the pause:
 - Model change: the current and the new model (From and To), and a Thinking line when the thinking
   level is set or reset.
 - Routine: the prompt, the resolved time and the events that start it.
+- Reporting line: who the bot reports to now and after (From and To).
 
 If the request cannot be shown whole on the card, it is refused instead of cut off. If the bot's
 instructions, model or thinking level change while the card waits, approving does not overwrite them;
@@ -73,6 +103,7 @@ require one.
 - Use bot management tools to read, request or change secrets. Instructions, profile fields and
   routine names and prompts containing credentials detected by the run's secret filter are refused.
 - Change another bot's permissions, memory scope, computer, voice or app connections.
+- Change who it reports to, or manage a bot outside its reach in the reporting chart.
 - Move a bot between spaces. Every tool works inside the space and account of the run.
 - Remove itself from the group it is running in.
 
