@@ -14,6 +14,13 @@ const app = vi.hoisted(() => ({
 }));
 
 const voice = vi.hoisted(() => ({
+  ExpectedTurnFailure: class extends Error {
+    status?: number;
+    constructor(message: string, status?: number) {
+      super(message);
+      this.status = status;
+    }
+  },
   microphonePermission: vi.fn(async () => ({ granted: true })),
   recordClip: vi.fn(),
   transcribeClip: vi.fn(),
@@ -52,6 +59,7 @@ vi.mock("../api/api", () => ({
 vi.mock("../api/session", () => ({ currentSessionGeneration: () => 1 }));
 vi.mock("../voice/voice", () => ({ ensureVoiceConsent: vi.fn(async () => undefined) }));
 vi.mock("../voice/voice-clip", () => ({
+  ExpectedTurnFailure: voice.ExpectedTurnFailure,
   microphonePermission: voice.microphonePermission,
   recordClip: voice.recordClip,
   transcribeClip: voice.transcribeClip,
@@ -243,19 +251,25 @@ it.each(["blur", "unmount"])(
   },
 );
 
-// Runs before the failure test below, which leaves the shared fallback window open.
-it("keeps the transcriber after a refused consent", async () => {
-  voice.transcribeClip.mockRejectedValueOnce(new AiConsentBlocked());
+// Run before the failure test below, which leaves the shared fallback window open.
+it.each([
+  ["a refused consent", new AiConsentBlocked()],
+  ["a refused recording", new voice.ExpectedTurnFailure("Request body is too large.", 413)],
+])("keeps the transcriber after %s", async (_label, error) => {
+  voice.transcribeClip.mockRejectedValueOnce(error);
+  vi.mocked(deviceDictation.available).mockResolvedValue(true);
   await act(async () => toggle());
   await vi.waitFor(() => expect(voice.recordClip).toHaveBeenCalledOnce());
   await act(async () => toggle());
   await vi.waitFor(() => expect(voice.transcribeClip).toHaveBeenCalledOnce());
 
-  vi.mocked(deviceDictation.available).mockResolvedValue(true);
   await act(async () => toggle());
   await vi.waitFor(() => expect(voice.recordClip).toHaveBeenCalledTimes(2));
   expect(deviceDictation.listen).not.toHaveBeenCalled();
-  expect(Alert.alert).not.toHaveBeenCalled();
+  expect(Alert.alert).not.toHaveBeenCalledWith(
+    "Could not dictate",
+    expect.stringContaining("phone's dictation"),
+  );
   act(() => cancel());
   vi.mocked(deviceDictation.available).mockResolvedValue(false);
 });

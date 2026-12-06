@@ -18,7 +18,14 @@ import { ensureVoiceConsent, setDictationAudio } from "./voice";
 export type VoiceClip = { base64: string; mimeType: string };
 
 /** A turn failure the caption already explains and the server logged if it answered: not a bug. */
-export class ExpectedTurnFailure extends Error {}
+export class ExpectedTurnFailure extends Error {
+  /** The server's status, when it answered. */
+  status?: number;
+  constructor(message: string, status?: number) {
+    super(message);
+    this.status = status;
+  }
+}
 
 // ponytail: naive fixed-threshold endpointing on the fallback path only. Swap for a VAD
 // model if rooms with steady background noise start cutting people off mid-sentence.
@@ -191,6 +198,7 @@ export async function transcribeClip(
   if (!res.ok) {
     throw new ExpectedTurnFailure(
       voiceAccountErrorText(body) ?? errorText(body.error ?? "", t`Could not transcribe that.`),
+      res.status,
     );
   }
   return body.text ?? "";

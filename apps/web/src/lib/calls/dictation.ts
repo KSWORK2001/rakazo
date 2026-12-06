@@ -733,10 +733,10 @@ export class Dictation {
       if (this.token !== mine) return;
       if (!res.ok) {
         const message = voiceAccountErrorText(body) ?? body.error ?? couldNotTranscribe;
-        if (body.code === "AI_CONSENT_REQUIRED") {
-          invalidateVoiceConsent();
-          this.failListening(mine, message);
-        } else this.failTranscriber(mine, message);
+        if (body.code === "AI_CONSENT_REQUIRED") invalidateVoiceConsent();
+        // Only a transcriber that is down or failing hands the next dictation to the browser.
+        if (res.status >= 500) this.failTranscriber(mine, message);
+        else this.failListening(mine, message);
         return;
       }
       // The recorder captures fresh audio, so matching words are intentional repetitions.
