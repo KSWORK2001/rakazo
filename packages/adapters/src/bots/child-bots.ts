@@ -101,7 +101,7 @@ export async function spawnBot(
       description: (input.description ?? "").trim().slice(0, BOT_DESCRIPTION_MAX_LENGTH),
       instructions: (input.instructions ?? "").trim().slice(0, BOT_INSTRUCTIONS_MAX_LENGTH),
       notifyOnFinish: true,
-      // Creation provenance only; bots remain peers in the roster.
+      // The parent is creation provenance; the spawned bot starts out reporting to its creator.
       parentBotId: input.spawnedBy.id,
       managerBotId: input.spawnedBy.id,
       spawnKey: input.spawnKey,
@@ -464,6 +464,8 @@ export async function destroyBot(
   // Deleting the bot deletes its thread, so this waits out snapshot reads holding that row.
   const deletion = await withTransactionRetry(() =>
     deps.prisma.$transaction(async (tx) => {
+      // As on archive, its reports move up to its manager; the chart lock comes first.
+      await moveReportsUp(tx, bot);
       const locked = await tx.$queryRaw<Array<{ id: string; webhookSecretId: string | null }>>`
         SELECT id, "webhookSecretId"
         FROM bots

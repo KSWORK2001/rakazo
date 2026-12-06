@@ -551,8 +551,10 @@ describe("destroyBot", () => {
         controlBotId: null,
       }),
     });
-    expect(executeRaw).toHaveBeenCalledOnce();
-    expect(executeRaw.mock.calls[0]?.slice(1)).toEqual([
+    // The chart lock, then its reports moving up to its manager, then its memories.
+    expect(executeRaw).toHaveBeenCalledTimes(3);
+    expect(String(executeRaw.mock.calls[1]?.[0])).toContain('SET "managerBotId"');
+    expect(executeRaw.mock.calls[2]?.slice(1)).toEqual([
       "Archived bots/Researcher (bot-1)",
       "bot-1",
     ]);
@@ -586,6 +588,7 @@ describe("destroyBot", () => {
     const transaction = vi.fn(async (callback: (tx: unknown) => Promise<unknown>) =>
       callback({
         $queryRaw: vi.fn().mockResolvedValue([]),
+        $executeRaw: vi.fn().mockResolvedValue(0),
         artifact: { findMany: vi.fn(), deleteMany: vi.fn() },
         pageImage: { findMany: vi.fn().mockResolvedValue([]) },
         page: {
@@ -942,9 +945,10 @@ describe("destroyBot", () => {
         deleteGroups.mock.invocationCallOrder[0]!,
       );
       // Preserving the deleted bot's personal documents remains independent of dissolved chats.
-      expect(preservePersonal).toHaveBeenCalledTimes(deleteMemories ? 0 : 1);
-      if (!deleteMemories)
-        expect(String(preservePersonal.mock.calls[0]![0])).toContain("memory_documents");
+      const memoryMoves = preservePersonal.mock.calls.filter(([query]) =>
+        String(query).includes("memory_documents"),
+      );
+      expect(memoryMoves).toHaveLength(deleteMemories ? 0 : 1);
     },
   );
 
@@ -1016,6 +1020,7 @@ describe("destroyBot", () => {
       $transaction: vi.fn(async (callback: (tx: unknown) => Promise<unknown>) =>
         callback({
           $queryRaw: vi.fn().mockResolvedValue([{ id: "bot-1" }]),
+          $executeRaw: vi.fn().mockResolvedValue(0),
           artifact: {
             findMany: vi.fn().mockResolvedValue([]),
             deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
@@ -2955,6 +2960,7 @@ function deletionPrisma(team: { id: string }) {
   const transaction = vi.fn(async (callback: (tx: unknown) => Promise<unknown>) =>
     callback({
       $queryRaw: vi.fn().mockResolvedValue([{ id: "bot-1" }]),
+      $executeRaw: vi.fn().mockResolvedValue(0),
       chatGroup: {
         findMany: vi.fn().mockResolvedValue([]),
         deleteMany: vi.fn().mockResolvedValue({ count: 0 }),

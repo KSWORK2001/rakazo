@@ -2158,6 +2158,30 @@ describe("reporting chart", () => {
     ).toEqual({ ok: false, error: outside });
   });
 
+  it("refuses a name shared with a bot outside reach, naming the argument to pass", async () => {
+    const { deps } = fakeFleet({
+      ...chart,
+      bots: chart.bots.map((bot) =>
+        bot.id === "bot-twin-1" ? { ...bot, managerBotId: "bot-self" } : bot,
+      ),
+    });
+    expect(
+      await prepareFleetRequest(deps, run, "set_child_bot_model", {
+        bot_name: "Twin",
+        clear: true,
+      }),
+    ).toEqual({ ok: false, error: 'More than one bot is named "Twin". Pass bot_id instead.' });
+    expect(
+      await prepareFleetRequest(deps, run, "set_bot_manager", {
+        bot_id: "bot-writer",
+        manager_bot_name: "Twin",
+      }),
+    ).toEqual({
+      ok: false,
+      error: 'More than one bot is named "Twin". Pass manager_bot_id instead.',
+    });
+  });
+
   it("shows where a bot reports now and after, and stores ids", async () => {
     const { deps } = fakeFleet(chart);
     expect(

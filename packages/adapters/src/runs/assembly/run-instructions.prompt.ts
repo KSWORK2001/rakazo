@@ -295,7 +295,7 @@ function fleetClause(
       : undefined,
     "If you report to nobody you can manage every bot in your space; otherwise only yourself and the bots below you in the reporting chart.",
     names.has("set_bot_manager")
-      ? "set_bot_manager changes who a bot reports to; nobody changes its own manager."
+      ? "set_bot_manager changes who a bot reports to; no bot can change its own manager."
       : undefined,
     delegates
       ? "Subagents cannot use bot management tools; make these changes yourself."

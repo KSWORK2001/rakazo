@@ -88,5 +88,6 @@ describePostgres("bot reporting chart (PostgreSQL)", () => {
     expect(await managerOf(dev.id)).toBe(ceo);
     // The archived bot keeps its own line, so restoring it puts it back where it was.
     expect(await managerOf(lead.id)).toBe(ceo);
+    await expect(bot("Late", lead.id)).rejects.toThrow();
   });
 });

@@ -26,8 +26,8 @@ have several top-level bots.
 - Change it in a bot's settings under **Reports to**, on web, the desktop app and mobile. **Nobody**
   makes the bot top-level. The picker leaves out the bot itself and the bots below it, so the chart
   never loops.
-- Archiving a bot moves its reports up to its manager. The archived bot keeps its own line, so
-  restoring it puts it back under the same manager.
+- Archiving or deleting a bot moves its reports up to its manager. An archived bot keeps its own
+  line, so restoring it puts it back under the same manager.
 - Account export and import keep the chart.
 
 A bot's place in the chart sets which bots it may manage:

@@ -506,6 +506,14 @@ export function createRepos(
       let modelCredentialId = modelId ? (input.modelCredentialId ?? null) : null;
       let thinkingLevel = input.thinkingLevel ?? null;
       let disabledBuiltinTools = input.disabledBuiltinTools ?? [];
+      if (
+        input.managerBotId &&
+        !(await prisma.bot.findFirst({
+          where: { id: input.managerBotId, spaceId: actor.spaceId, archivedAt: null },
+          select: { id: true },
+        }))
+      )
+        throw new IsolationError();
       if (input.parentBotId) {
         const parent = await prisma.bot.findFirst({
           where: {
