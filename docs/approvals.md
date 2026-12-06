@@ -42,7 +42,7 @@ a notification when a bot is waiting on you, if notifications are on in the bot'
 An approval card from a run nobody is watching, such as a routine, a webhook or another bot's
 message, expires after 30 minutes by default. The bot doesn't do that action and says so in its
 reply. `UNATTENDED_APPROVAL_EXPIRE_AFTER_MS` changes that window for the whole deployment (see
-[configuration](./self-host-configuration.md)); a card from a chat someone is in stays open until answered.
+[configuration](./self-host-configuration.md)); a card from a chat someone is in stays open until answered or withdrawn by a new message.
 
 ## Allow and Block lists
 
