@@ -2,7 +2,7 @@
  * The chat header's bar. The transcript scrolls under it, so it is opaque, with a hairline where
  * the messages begin.
  */
-.chat-top-fade {
+.chat-header-bar {
   height: var(--chat-top-clearance);
   background: var(--background);
   border-bottom: 1px solid var(--border);

@@ -6,7 +6,7 @@ import type { ChatTarget } from "../../../lib/query/query";
 import { FileDropZoneContext } from "../composer/use-composer-file-drop";
 import { ChatFindBar } from "./chat-find-bar";
 import { MessagePinsProvider } from "./message-pins";
-import "./chat-top-fade.css";
+import "./chat-header-bar.css";
 
 /** The open chat's column beside the sidebar: its floating header, find bar, body and composer. */
 export function ChatColumn({
@@ -65,8 +65,8 @@ export function ChatColumn({
         {/* Fades the transcript where it scrolls under the header; its height is the transcript's top clearance. */}
         <div
           aria-hidden="true"
-          data-testid="chat-top-fade"
-          className="chat-top-fade pointer-events-none absolute inset-x-0 top-0 z-[5] print:hidden"
+          data-testid="chat-header-bar"
+          className="chat-header-bar pointer-events-none absolute inset-x-0 top-0 z-[5] print:hidden"
         />
         {findOpen ? (
           <div className="absolute end-3 top-14 z-20">
