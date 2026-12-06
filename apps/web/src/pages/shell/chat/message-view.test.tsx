@@ -302,7 +302,7 @@ it("names someone else's message and keeps it on the people side", () => {
 
   expect(container.textContent).toBe("AnaBook the table");
   expect(row.className).toContain("justify-end");
-  expect(bubble.className).toContain("bg-muted");
+  expect(bubble.className).toContain("border-border");
   expect(bubble.className).not.toContain("bg-chat-user");
 });
 

@@ -28,7 +28,7 @@ export type ColorTokens = {
   secondary: string;
   secondaryForeground: string;
   chatUser: string;
-  /** White in both themes: the user bubble is a solid fill (light grey in dark, near-black in light). */
+  /** White on mobile, where the user bubble is a solid fill. Web light mode uses ink on a light grey bubble. */
   chatUserForeground: string;
   muted: string;
   mutedForeground: string;
