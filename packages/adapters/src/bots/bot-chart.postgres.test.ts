@@ -79,6 +79,18 @@ describePostgres("bot reporting chart (PostgreSQL)", () => {
     expect(notify).toHaveBeenCalled();
     expect(await move(dev.id, lead.id, ceo)).toEqual({ ok: true });
 
+    // A bot whose reach changed after it looked can no longer archive outside it.
+    const peer = await bot("Peer", ceo);
+    const intern = await bot("Intern", peer.id);
+    expect(
+      await tenant(() =>
+        db.prisma.$transaction((tx) =>
+          moveReportsUp(tx, { id: peer.id, spaceId: owner.spaceId }, lead.id),
+        ),
+      ),
+    ).toBe(false);
+    expect(await managerOf(intern.id)).toBe(peer.id);
+
     await tenant(() =>
       db.prisma.$transaction(async (tx) => {
         await moveReportsUp(tx, { id: lead.id, spaceId: owner.spaceId });

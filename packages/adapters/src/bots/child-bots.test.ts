@@ -285,7 +285,7 @@ describe("spawned bot archival", () => {
             updateMany: vi.fn().mockResolvedValue({ count: 0 }),
             findMany: vi.fn().mockResolvedValue([]),
           },
-          bot: { update: vi.fn().mockResolvedValue({}) },
+          bot: { update: vi.fn().mockResolvedValue({}), findFirst: topLevelCaller() },
         }),
       ),
     } as unknown as PrismaClient;
@@ -361,7 +361,7 @@ describe("spawned bot archival", () => {
             updateMany: vi.fn().mockResolvedValue({ count: 0 }),
             findMany: vi.fn().mockResolvedValue([]),
           },
-          bot: { update: botUpdate },
+          bot: { update: botUpdate, findFirst: topLevelCaller() },
           $executeRaw: vi.fn().mockResolvedValue(0),
         }),
       ),

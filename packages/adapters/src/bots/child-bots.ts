@@ -310,7 +310,11 @@ export async function archiveSpawnedBot(
   const confirmed = confirmSpawnedBotName(confirmName, target.name);
   if (!confirmed.ok) return confirmed;
   const self = target.id === input.spawnedByBotId;
-  await archiveBot(deps, target, context, self ? { keepRunId: input.runId } : undefined);
+  const archived = await archiveBot(deps, target, context, {
+    actorBotId: input.spawnedByBotId,
+    ...(self ? { keepRunId: input.runId } : {}),
+  });
+  if (!archived) return { error: "That bot is no longer below you. Refusing to archive." };
   return { ok: true as const, botId: target.id, name: target.name };
 }
 
@@ -318,8 +322,9 @@ export async function archiveBot(
   deps: BotLifecycleDeps,
   bot: LifecycleBot,
   context: AdapterContext,
-  options?: { keepRunId?: string },
-) {
+  /** `actorBotId`: the bot asking, which must still manage `bot` once the chart is locked. */
+  options?: { keepRunId?: string; actorBotId?: string },
+): Promise<boolean> {
   const [dedicated, activeRuns, activeRoutines] = await Promise.all([
     deps.prisma.computer.findUnique({
       where: {
@@ -347,7 +352,7 @@ export async function archiveBot(
   const now = new Date();
   const cancelledRuns = await deps.prisma.$transaction(async (tx) => {
     // First: the chart lock comes before any bot row, as in setBotManager.
-    await moveReportsUp(tx, bot);
+    if (!(await moveReportsUp(tx, bot, options?.actorBotId))) return null;
     const cancelled = await cancelRunsInTransaction(tx, activeRuns, now);
     // The routines that were on are marked, so restoring the bot turns the same ones back on.
     await tx.routine.updateMany({
@@ -387,6 +392,7 @@ export async function archiveBot(
     });
     return cancelled;
   });
+  if (!cancelledRuns) return false;
   // Activity leaves out archived bots' runs, and their routines are paused.
   await deps.events?.publishSpaceChange?.(bot.spaceId, "runs");
   await deps.events?.publishSpaceChange?.(bot.spaceId, "routines");
@@ -411,6 +417,7 @@ export async function archiveBot(
     });
     await recordComputerRunEnd(deps.prisma, currentDedicated, "stopped");
   }
+  return true;
 }
 
 export async function destroyBot(

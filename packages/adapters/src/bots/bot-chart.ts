@@ -15,7 +15,7 @@ export const NOT_IN_CHART = "That bot is not an active bot in this space.";
  * itself and the bots below it. "all" means the whole space.
  */
 export async function managedBotIds(
-  prisma: PrismaClient,
+  prisma: PrismaClient | Prisma.TransactionClient,
   caller: { spaceId: string; botId: string },
 ): Promise<"all" | Set<string>> {
   const self = await prisma.bot.findFirst({
@@ -134,14 +134,24 @@ export async function setBotManager(
   return { ok: true };
 }
 
-/** Inside the archiving transaction: the bot's reports now report to its manager. */
+/**
+ * Inside the archiving transaction: the bot's reports now report to its manager. With
+ * `actorBotId`, returns false and changes nothing when that bot no longer manages `bot`.
+ */
 export async function moveReportsUp(
   tx: Prisma.TransactionClient,
   bot: { id: string; spaceId: string },
-): Promise<void> {
+  actorBotId?: string,
+): Promise<boolean> {
   await advisoryLock(tx, CHART_LOCK, bot.spaceId);
+  if (actorBotId) {
+    // The caller's reach was read before the lock; a manager change may have landed since.
+    const managed = await managedBotIds(tx, { spaceId: bot.spaceId, botId: actorBotId });
+    if (managed !== "all" && !managed.has(bot.id)) return false;
+  }
   await tx.$executeRaw`
     UPDATE bots SET "managerBotId" = (SELECT "managerBotId" FROM bots WHERE id = ${bot.id}),
       "updatedAt" = now()
     WHERE "managerBotId" = ${bot.id}`;
+  return true;
 }
