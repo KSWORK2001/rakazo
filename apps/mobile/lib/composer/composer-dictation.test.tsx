@@ -72,6 +72,8 @@ vi.mock("../calls/voice-call-entry", () => ({
   resolveVoiceCallPlan: vi.fn(async () => ({ kind: "provider", transcribe: true })),
 }));
 
+import { Alert } from "react-native";
+import * as deviceDictation from "../voice/dictation";
 import { useComposerDictation } from "./composer-dictation";
 
 let root: Root;
@@ -239,3 +241,22 @@ it.each(["blur", "unmount"])(
     expect(voice.recordClip).not.toHaveBeenCalled();
   },
 );
+
+it("dictates with the phone's recognizer after the transcriber fails", async () => {
+  voice.transcribeClip.mockRejectedValueOnce(new Error("Speech server is down."));
+  await act(async () => toggle());
+  await vi.waitFor(() => expect(voice.recordClip).toHaveBeenCalled());
+  await act(async () => toggle());
+  await vi.waitFor(() =>
+    expect(Alert.alert).toHaveBeenCalledWith(
+      "Could not dictate",
+      "Try again. Try again to use the phone's dictation.",
+    ),
+  );
+
+  vi.mocked(deviceDictation.available).mockResolvedValueOnce(true);
+  await act(async () => toggle());
+  await vi.waitFor(() => expect(deviceDictation.listen).toHaveBeenCalledOnce());
+  expect(voice.recordClip).toHaveBeenCalledOnce();
+  act(() => cancel());
+});
