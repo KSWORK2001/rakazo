@@ -3,6 +3,7 @@ import {
   AiConsentBlocked,
   recognitionLocaleTag,
   requestDeadline,
+  transcriberDown,
   transcriberFallback,
   VOICE_RESPONSE_TIMEOUT_MS,
 } from "@rakazo/core";
@@ -17,7 +18,12 @@ import { deviceLanguage, getActiveUiLocale } from "../i18n/i18n";
 import { loadDeviceVoiceEnabled } from "../voice/device-voice";
 import * as dictation from "../voice/dictation";
 import { ensureVoiceConsent } from "../voice/voice";
-import { microphonePermission, recordClip, transcribeClip } from "../voice/voice-clip";
+import {
+  ExpectedTurnFailure,
+  microphonePermission,
+  recordClip,
+  transcribeClip,
+} from "../voice/voice-clip";
 
 /** A pause long enough to think in; one this long, or a mic that never hears anything, ends it. */
 const DICTATION_PAUSE_MS = 30_000;
@@ -232,7 +238,10 @@ export function useComposerDictation({
         // A stall surfaces as the deadline's own message; a cancel stays a cancel.
         const failure =
           deadline.signal.aborted && !mine.cancel.signal.aborted ? deadline.signal.reason : error;
-        if (!mine.cancel.signal.aborted && !(failure instanceof AiConsentBlocked)) {
+        const refused =
+          failure instanceof AiConsentBlocked ||
+          (failure instanceof ExpectedTurnFailure && !transcriberDown(failure.status));
+        if (!mine.cancel.signal.aborted && !refused) {
           transcriber.fail();
           mine.transcriberFailed = await dictation.available();
         }

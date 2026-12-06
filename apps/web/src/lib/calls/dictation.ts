@@ -5,6 +5,7 @@ import {
   readJsonObjectWithin,
   recognitionLocaleTag,
   speechLocaleTag,
+  transcriberDown,
   transcriberFallback,
   VOICE_RESPONSE_TIMEOUT_MS,
   withAbort,
@@ -733,10 +734,9 @@ export class Dictation {
       if (this.token !== mine) return;
       if (!res.ok) {
         const message = voiceAccountErrorText(body) ?? body.error ?? couldNotTranscribe;
-        if (body.code === "AI_CONSENT_REQUIRED") {
-          invalidateVoiceConsent();
-          this.failListening(mine, message);
-        } else this.failTranscriber(mine, message);
+        if (body.code === "AI_CONSENT_REQUIRED") invalidateVoiceConsent();
+        if (transcriberDown(res.status)) this.failTranscriber(mine, message);
+        else this.failListening(mine, message);
         return;
       }
       // The recorder captures fresh audio, so matching words are intentional repetitions.

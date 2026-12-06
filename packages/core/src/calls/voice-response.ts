@@ -17,6 +17,11 @@ export type VoiceErrorBody = { error?: string; code?: string };
 /** How long dictation uses the device's own recognizer after the connected transcriber failed. */
 export const TRANSCRIBER_RETRY_AFTER_MS = 2 * 60_000;
 
+/** True when a failed transcription means the transcriber is down: no response, or a server error. */
+export function transcriberDown(status: number | undefined) {
+  return status === undefined || status >= 500;
+}
+
 /** Remembers a failed transcriber, so dictation falls back to the device's recognizer for a while. */
 export function transcriberFallback(now: () => number = Date.now) {
   let failedAt: number | undefined;

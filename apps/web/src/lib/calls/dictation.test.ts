@@ -1303,11 +1303,13 @@ describe("dictation engine choice", () => {
   );
 
   it.each([
-    ["uses the browser after a transcriber failure", false],
-    ["keeps the server after a refused consent", true],
-  ])("next preferServer dictation %s", async (_label, refused) => {
+    { outcome: "uses the browser after a transcriber failure", status: 502, refused: false },
+    { outcome: "keeps the server after a refused consent", status: 502, refused: true },
+    { outcome: "keeps the server after a refused recording", status: 413, refused: false },
+  ])("next preferServer dictation $outcome", async ({ status, refused }) => {
+    const browser = status >= 500 && !refused;
     stubRecorderFallback(
-      vi.fn(async () => Response.json({ error: "Speech server is down." }, { status: 502 })),
+      vi.fn(async () => Response.json({ error: "Speech server is down." }, { status })),
     );
     if (refused) {
       vi.mocked(ensureVoiceConsent).mockRejectedValueOnce(new Error("Not allowed."));
@@ -1326,12 +1328,16 @@ describe("dictation engine choice", () => {
     dictation.submitHold();
     await vi.waitFor(() =>
       expect(dictation.state.error).toBe(
-        refused ? "Not allowed." : "Speech server is down. Try again to use browser dictation.",
+        refused
+          ? "Not allowed."
+          : browser
+            ? "Speech server is down. Try again to use browser dictation."
+            : "Speech server is down.",
       ),
     );
     await listen();
-    expect(start).toHaveBeenCalledTimes(refused ? 0 : 1);
-    expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(refused ? 2 : 1);
+    expect(start).toHaveBeenCalledTimes(browser ? 1 : 0);
+    expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(browser ? 1 : 2);
     dictation.stop();
   });
 
