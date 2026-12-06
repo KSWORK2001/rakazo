@@ -1,4 +1,8 @@
-import { MAX_TRANSCRIPTION_RESPONSE_BYTES, VOICE_RESPONSE_TIMEOUT_MS } from "@rakazo/core";
+import {
+  MAX_DICTATION_MS,
+  MAX_TRANSCRIPTION_RESPONSE_BYTES,
+  VOICE_RESPONSE_TIMEOUT_MS,
+} from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -835,9 +839,10 @@ describe("Dictation recorder fallback", () => {
   });
 
   it.each([
-    ["sends a recording that never goes quiet", 0.6, "hello"],
-    ["drops a recording that never heard speech", 0, ""],
-  ])("%s once it reaches the length cap", async (_case, loudness, final) => {
+    ["sends a recording that never goes quiet", "endpoint", 0.6, "hello"],
+    ["drops a recording that never heard speech", "endpoint", 0, ""],
+    ["sends a dictation the caller never stopped", "hold", 0.6, "hello"],
+  ] as const)("%s once it reaches the length cap", async (_case, mode, loudness, final) => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
     vi.stubGlobal(
       "AudioContext",
@@ -886,10 +891,11 @@ describe("Dictation recorder fallback", () => {
     const dictation = new Dictation();
     const seen: boolean[] = [];
     dictation.subscribe(() => seen.push(dictation.recording));
-    await dictation.listen({ mode: "endpoint", transcribe: true, onFinal });
+    await dictation.listen({ mode, transcribe: true, onFinal });
     expect(dictation.recording).toBe(true);
     expect(seen.at(-1)).toBe(true);
-    vi.setSystemTime(Date.now() + MAX_ENDPOINT_RECORDING_MS - 1_000);
+    const cap = mode === "hold" ? MAX_DICTATION_MS : MAX_ENDPOINT_RECORDING_MS;
+    vi.setSystemTime(Date.now() + cap - 1_000);
     await vi.advanceTimersByTimeAsync(960);
     expect(onFinal).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(80);

@@ -2,6 +2,8 @@ import { readJsonObjectWithin, readResponseWithin } from "../primitives/response
 
 /** How long a client waits for `/api/voice/*` to answer. */
 export const VOICE_RESPONSE_TIMEOUT_MS = 70_000;
+/** A dictated message stops recording here, well inside the server's transcription size limit. */
+export const MAX_DICTATION_MS = 5 * 60_000;
 /** The most a transcription response may be; a transcript is far smaller. */
 export const MAX_TRANSCRIPTION_RESPONSE_BYTES = 64 * 1024;
 /**

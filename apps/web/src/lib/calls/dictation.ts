@@ -1,6 +1,7 @@
 import { t } from "@lingui/core/macro";
 import {
   cancelResponseBody,
+  MAX_DICTATION_MS,
   MAX_TRANSCRIPTION_RESPONSE_BYTES,
   readJsonObjectWithin,
   recognitionLocaleTag,
@@ -564,7 +565,8 @@ export class Dictation {
     }
     let media: MediaRecorder | undefined;
     try {
-      media = new MediaRecorder(stream);
+      // Pinned so a recording that runs to MAX_DICTATION_MS stays far under the upload limit.
+      media = new MediaRecorder(stream, { audioBitsPerSecond: 64_000 });
       this.media = media;
       this.chunks = [];
       media.ondataavailable = (event) => {
@@ -597,7 +599,7 @@ export class Dictation {
    * Watches the microphone level so a recording that never rose above the speech
    * threshold is not sent to a transcription model, which invents text for silence.
    * Endpoint mode also uses it to end the turn after a quiet gap; `endpointMs` is
-   * undefined in hold mode, where the caller's release ends the turn.
+   * undefined in hold mode, where the caller's click ends the turn, or MAX_DICTATION_MS.
    */
   private monitorInput(stream: MediaStream, mine: number, endpointMs: number | undefined): boolean {
     const Ctor = audioContextCtor();
@@ -634,8 +636,10 @@ export class Dictation {
         if (this.token !== mine || !media || media.state === "inactive") return;
         const speaking = this.sampleInput?.();
         const full =
-          endpointMs !== undefined && Date.now() - startedAt >= MAX_ENDPOINT_RECORDING_MS;
-        if (full && !this.endpointArmed) {
+          Date.now() - startedAt >=
+          (endpointMs === undefined ? MAX_DICTATION_MS : MAX_ENDPOINT_RECORDING_MS);
+        // A full hold recording is sent as if the caller clicked; silence is dropped later.
+        if (full && endpointMs !== undefined && !this.endpointArmed) {
           this.finish(this.snapshot.transcript, mine);
           return;
         }

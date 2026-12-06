@@ -6933,14 +6933,6 @@ msgstr "웹훅 키 숨기기"
 msgid "High"
 msgstr "높음"
 
-#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
-msgid "Hold to talk"
-msgstr "눌러서 말하기"
-
-#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
-msgid "Hold to talk, release to send"
-msgstr "누른 채 말하고 놓으면 전송"
-
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "Home"
@@ -12275,10 +12267,6 @@ msgstr "Slack 메시지"
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 msgid "Slack not enabled"
 msgstr "Slack이 활성화되지 않음"
-
-#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
-msgid "Slide up to lock"
-msgstr "위로 밀어 잠그기"
 
 #: apps/mobile/components/inbox/bot-organize-modal.tsx
 #: apps/mobile/components/inbox/chat-menu-items.ios.tsx

@@ -223,7 +223,7 @@ export function SlashPicker({
   );
 }
 
-/** Hold-to-talk, Send, and while a reply runs, Stop. */
+/** Dictation, Send, and while a reply runs, Stop. */
 export function ComposerActions({
   actionsRef,
   expanded,
@@ -242,7 +242,7 @@ export function ComposerActions({
   expanded: boolean;
   talk: ReturnType<typeof useHoldToTalk>;
   running: boolean;
-  /** Hold-to-talk shows beside Send while the draft is empty. */
+  /** Dictation shows beside Send while the draft is empty. */
   showTalk: boolean;
   talkDisabled: boolean;
   sendDisabled: boolean | undefined;
@@ -270,10 +270,8 @@ export function ComposerActions({
         expanded ? "row-start-2" : ""
       }`}
     >
-      {talk.recording?.locked ? null : modelPicker}
-      {talk.recording?.locked ? (
-        <HoldToTalkControls talk={talk} />
-      ) : running ? (
+      {talk.recording ? null : modelPicker}
+      {running ? (
         <>
           {showTalk ? <HoldToTalkControls talk={talk} disabled={talkDisabled} /> : null}
           <Button

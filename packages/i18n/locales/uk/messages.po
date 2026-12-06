@@ -6949,14 +6949,6 @@ msgstr "Сховати ключ вебхука"
 msgid "High"
 msgstr "Високий"
 
-#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
-msgid "Hold to talk"
-msgstr "Утримуйте, щоб говорити"
-
-#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
-msgid "Hold to talk, release to send"
-msgstr "Утримуйте, щоб говорити, відпустіть, щоб надіслати"
-
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "Home"
@@ -12291,10 +12283,6 @@ msgstr "Повідомлення в Slack"
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 msgid "Slack not enabled"
 msgstr "Slack не ввімкнено"
-
-#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
-msgid "Slide up to lock"
-msgstr "Проведіть угору, щоб закріпити"
 
 #: apps/mobile/components/inbox/bot-organize-modal.tsx
 #: apps/mobile/components/inbox/chat-menu-items.ios.tsx

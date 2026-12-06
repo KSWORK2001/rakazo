@@ -6933,14 +6933,6 @@ msgstr "Ẩn key webhook"
 msgid "High"
 msgstr "Cao"
 
-#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
-msgid "Hold to talk"
-msgstr "Giữ để nói"
-
-#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
-msgid "Hold to talk, release to send"
-msgstr "Giữ để nói, thả ra để gửi"
-
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "Home"
@@ -12275,10 +12267,6 @@ msgstr "Tin nhắn Slack"
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 msgid "Slack not enabled"
 msgstr "Chưa bật Slack"
-
-#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
-msgid "Slide up to lock"
-msgstr "Vuốt lên để khoá"
 
 #: apps/mobile/components/inbox/bot-organize-modal.tsx
 #: apps/mobile/components/inbox/chat-menu-items.ios.tsx

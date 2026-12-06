@@ -6933,14 +6933,6 @@ msgstr "Webhookキーを非表示"
 msgid "High"
 msgstr "高"
 
-#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
-msgid "Hold to talk"
-msgstr "長押しで話す"
-
-#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
-msgid "Hold to talk, release to send"
-msgstr "長押しで話し、離すと送信"
-
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "Home"
@@ -12275,10 +12267,6 @@ msgstr "Slackメッセージ"
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 msgid "Slack not enabled"
 msgstr "Slackが有効になっていません"
-
-#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
-msgid "Slide up to lock"
-msgstr "上にスライドしてロック"
 
 #: apps/mobile/components/inbox/bot-organize-modal.tsx
 #: apps/mobile/components/inbox/chat-menu-items.ios.tsx

@@ -144,7 +144,7 @@ const ComposerBody = memo(function Composer({
   ) => Promise<boolean>;
   onStop: () => Promise<void>;
   phoneCallsEnabled?: boolean;
-  /** Hold-to-talk falls back to the voice provider's transcription; undefined while unknown. */
+  /** Dictation falls back to the voice provider's transcription; undefined while unknown. */
   dictationTranscribe?: boolean;
   artifactTarget: ArtifactTarget;
   replyTarget?: ThreadMessage | null;
@@ -354,7 +354,7 @@ const ComposerBody = memo(function Composer({
     composerFieldRef,
     expanded,
   } = useComposerLayout(draft, selectedSkill !== null);
-  // Cmd/Ctrl+D in the message field dictates hands-free, like a keyboard press on the mic button,
+  // Cmd/Ctrl+D in the message field starts dictation, like a click on the mic button,
   // and sends once pressed again. The field hides while recording, so the key is heard window-wide.
   const dictateKey = useRef({ talk, available: false });
   dictateKey.current = {
@@ -367,13 +367,13 @@ const ComposerBody = memo(function Composer({
     const { talk, available } = dictateKey.current;
     if (talk.recording) {
       // Pressed while typing elsewhere, it belongs to that field rather than this recording.
-      if (!talk.recording.locked || talk.transcribing) return;
+      if (talk.transcribing) return;
       if (isEditableTarget(event.target) || hasOpenDialog(document)) return;
       event.preventDefault();
       talk.submit();
     } else if (available && document.activeElement === textareaRef.current) {
       event.preventDefault();
-      talk.startHandsFree();
+      talk.start();
     }
   });
   useLayoutEffect(() => {
@@ -911,7 +911,7 @@ const ComposerBody = memo(function Composer({
                   event.altKey
                 )
                   return;
-                if (running && !sending && !talk.recording?.locked) {
+                if (running && !sending && !talk.recording) {
                   event.preventDefault();
                   void onStop();
                 }

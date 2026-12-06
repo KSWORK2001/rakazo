@@ -1,6 +1,7 @@
 import { t } from "@lingui/core/macro";
 import {
   abortableDelay,
+  MAX_DICTATION_MS,
   MAX_TRANSCRIPTION_RESPONSE_BYTES,
   readJsonObjectWithin,
   recognitionLocaleTag,
@@ -37,8 +38,6 @@ const METER_POLL_MS = 200;
 /** How long a starting recorder may go without a level (web reports one once it records). */
 const METER_START_MS = 1_000;
 const MAX_CLIP_MS = 30_000;
-/** A dictated message stays well inside the server's transcription size limit. */
-const MAX_DICTATION_MS = 5 * 60_000;
 
 /**
  * Asks only when the microphone is not allowed yet: Android opens its prompt even for a granted
