@@ -87,6 +87,7 @@ export function useHoldToTalk({
       void dictation.listen({
         mode: "hold",
         transcribe,
+        preferServer: true,
         onFinal: (text) => onTextRef.current(text),
       });
     },
