@@ -55,15 +55,14 @@ export function SidebarHeader({
   const toggleLabel = mini ? t`Show bots` : t`Minimize bots`;
   // In the icon rail the actions stack, so a label above or below covers its neighbour.
   const labelSide = mini ? "inline-end" : undefined;
-  // In the rail the buttons share the bot tiles' box, so hover shapes line up. Elsewhere they
-  // float like the chat header's.
+  // In the rail the buttons share the bot tiles' box, so hover shapes line up.
   const railTile = mini ? "size-12 rounded-xl text-muted-foreground" : "";
   // Beside the macOS traffic lights the toggle keeps the spot it has in the open sidebar.
   const pinnedToggle = chromeKind === "darwin" && !rail;
   const toggle = (
     <IconTooltip label={toggleLabel} side={labelSide}>
       <Button
-        variant={mini && !pinnedToggle ? "ghost" : "floating"}
+        variant="ghost"
         size="icon-lg"
         className={`app-no-drag hidden md:inline-flex ${mini && pinnedToggle ? "fixed start-23 top-2 z-20" : railTile}`}
         aria-label={toggleLabel}
@@ -91,7 +90,7 @@ export function SidebarHeader({
         {onSearch && !mini ? (
           <IconTooltip label={t`Search`} side={labelSide}>
             <Button
-              variant="floating"
+              variant="ghost"
               size="icon-lg"
               aria-label={t`Search`}
               aria-pressed={searchOpen}
@@ -106,7 +105,7 @@ export function SidebarHeader({
         {mini ? null : (
           <IconTooltip label={t`Activity`} side={labelSide}>
             <Button
-              variant="floating"
+              variant="ghost"
               size="icon-lg"
               aria-label={t`Activity`}
               aria-pressed={activityMode}
@@ -128,11 +127,7 @@ export function SidebarHeader({
           <IconTooltip label={t`Create`} side={labelSide}>
             <PopoverTrigger
               render={
-                <Button
-                  variant={mini ? "ghost" : "floating"}
-                  size="icon-lg"
-                  className={`app-no-drag ${railTile}`}
-                />
+                <Button variant="ghost" size="icon-lg" className={`app-no-drag ${railTile}`} />
               }
               aria-label={t`Create`}
               data-testid="create-menu-trigger"

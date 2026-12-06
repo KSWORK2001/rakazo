@@ -73,7 +73,7 @@ export function MessagePinsMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={t`Pinned messages`}
-        render={<Button variant="floating" size="icon-lg" className="app-no-drag" />}
+        render={<Button variant="ghost" size="icon-lg" className="app-no-drag" />}
       >
         <Pin strokeWidth={1.75} className="size-4.5" />
       </DropdownMenuTrigger>

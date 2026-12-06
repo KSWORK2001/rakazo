@@ -321,7 +321,7 @@ export function GroupSettings({
           <Trans>Group settings</Trans>
         </span>
         <Button
-          variant="floating"
+          variant="ghost"
           size="icon-lg"
           aria-label={t`Close panel`}
           disabled={saving}
