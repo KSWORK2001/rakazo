@@ -1487,6 +1487,20 @@ it.each([
   },
 );
 
+it("keeps Send recording and Discard while text lands in the draft mid-recording", () => {
+  const listen = vi.spyOn(dictation, "listen").mockImplementation(async () => {});
+  try {
+    const textarea = renderComposer(vi.fn(), { phoneCallsEnabled: true });
+    const mic = container?.querySelector<HTMLButtonElement>('button[aria-label="Dictate"]');
+    act(() => mic?.click());
+    type(textarea, "a reply offered by the open page");
+    expect(container?.querySelector('button[aria-label="Send recording"]')).not.toBeNull();
+    expect(container?.querySelector('button[aria-label="Discard recording"]')).not.toBeNull();
+  } finally {
+    listen.mockRestore();
+  }
+});
+
 it("restores dictation to the previous chat after switching draft keys", async () => {
   let finish!: Deferred<boolean>;
   let onFinal!: (text: string) => void;

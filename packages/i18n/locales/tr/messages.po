@@ -6933,6 +6933,14 @@ msgstr "Webhook anahtarını gizle"
 msgid "High"
 msgstr "Yüksek"
 
+#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
+msgid "Hold to talk"
+msgstr "Konuşmak için basılı tut"
+
+#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
+msgid "Hold to talk, release to send"
+msgstr "Konuşmak için basılı tut, göndermek için bırak"
+
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "Home"
@@ -12267,6 +12275,10 @@ msgstr "Slack mesajı"
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 msgid "Slack not enabled"
 msgstr "Slack etkin değil"
+
+#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
+msgid "Slide up to lock"
+msgstr "Kilitlemek için yukarı kaydır"
 
 #: apps/mobile/components/inbox/bot-organize-modal.tsx
 #: apps/mobile/components/inbox/chat-menu-items.ios.tsx

@@ -6933,6 +6933,14 @@ msgstr "वेबहुक कुंजी छिपाएँ"
 msgid "High"
 msgstr "उच्च"
 
+#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
+msgid "Hold to talk"
+msgstr "बोलने के लिए दबाए रखें"
+
+#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
+msgid "Hold to talk, release to send"
+msgstr "बोलने के लिए दबाए रखें, भेजने के लिए छोड़ें"
+
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "Home"
@@ -12267,6 +12275,10 @@ msgstr "Slack संदेश"
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 msgid "Slack not enabled"
 msgstr "Slack सक्षम नहीं है"
+
+#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
+msgid "Slide up to lock"
+msgstr "लॉक करने के लिए ऊपर खिसकाएँ"
 
 #: apps/mobile/components/inbox/bot-organize-modal.tsx
 #: apps/mobile/components/inbox/chat-menu-items.ios.tsx

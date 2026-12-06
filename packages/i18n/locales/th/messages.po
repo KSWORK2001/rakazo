@@ -6927,6 +6927,14 @@ msgstr "ซ่อน webhook key"
 msgid "High"
 msgstr "สูง"
 
+#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
+msgid "Hold to talk"
+msgstr "กดค้างเพื่อพูด"
+
+#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
+msgid "Hold to talk, release to send"
+msgstr "กดค้างเพื่อพูด ปล่อยเพื่อส่ง"
+
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "Home"
@@ -12261,6 +12269,10 @@ msgstr "ข้อความ Slack"
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 msgid "Slack not enabled"
 msgstr "ยังไม่ได้เปิดใช้ Slack"
+
+#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
+msgid "Slide up to lock"
+msgstr "เลื่อนขึ้นเพื่อล็อก"
 
 #: apps/mobile/components/inbox/bot-organize-modal.tsx
 #: apps/mobile/components/inbox/chat-menu-items.ios.tsx

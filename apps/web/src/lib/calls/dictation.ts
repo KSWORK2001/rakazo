@@ -439,14 +439,11 @@ export class Dictation {
     rec.onend = () => {
       if (!live || this.token !== mine) return;
       if (this.snapshot.status !== "listening") return;
-      if (mode === "hold") {
-        this.finish(this.snapshot.transcript, mine);
-        return;
-      }
       // Chrome ends the session on its own — after a pause, or its ~60s cap — and that
-      // says nothing about whether the caller finished. Only the silence window above
-      // ends an utterance; here we just pick the microphone back up — unless it keeps
-      // ending straight away, which means the browser cannot hold the microphone at all.
+      // says nothing about whether the caller finished. Only the silence window above, or
+      // the caller's click in hold mode, ends an utterance; here we just pick the
+      // microphone back up — unless it keeps ending straight away, which means the
+      // browser cannot hold the microphone at all.
       carried = this.snapshot.transcript;
       shortSessions =
         !sessionHeardSpeech && Date.now() - sessionStartedAt < RESTART_SHORT_SESSION_MS

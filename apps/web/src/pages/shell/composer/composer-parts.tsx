@@ -242,7 +242,7 @@ export function ComposerActions({
   expanded: boolean;
   talk: ReturnType<typeof useHoldToTalk>;
   running: boolean;
-  /** Dictation shows beside Send while the draft is empty. */
+  /** Dictation shows beside Send while the draft is empty, and stays while it records. */
   showTalk: boolean;
   talkDisabled: boolean;
   sendDisabled: boolean | undefined;
@@ -273,7 +273,9 @@ export function ComposerActions({
       {talk.recording ? null : modelPicker}
       {running ? (
         <>
-          {showTalk ? <HoldToTalkControls talk={talk} disabled={talkDisabled} /> : null}
+          {showTalk || talk.recording ? (
+            <HoldToTalkControls talk={talk} disabled={talkDisabled} />
+          ) : null}
           <Button
             size="icon"
             aria-label={t`Send`}
@@ -297,7 +299,9 @@ export function ComposerActions({
         </>
       ) : (
         <>
-          {showTalk ? <HoldToTalkControls talk={talk} disabled={talkDisabled} /> : null}
+          {showTalk || talk.recording ? (
+            <HoldToTalkControls talk={talk} disabled={talkDisabled} />
+          ) : null}
           <Button
             size="icon"
             aria-label={t`Send`}

@@ -80,7 +80,7 @@ describe("Dictation recorder fallback", () => {
     await vi.waitFor(() => expect(dictation.state.error).toBe("Consent refused"));
     expect(fetchMock).not.toHaveBeenCalled();
   });
-  it("stops tracks if hold-to-talk is cancelled while the mic prompt is open", async () => {
+  it("stops tracks if dictation is cancelled while the mic prompt is open", async () => {
     const track = { stop: vi.fn() };
     const grant = deferred<{ getTracks: () => Array<{ stop: () => void }> }>();
     vi.stubGlobal("navigator", {
@@ -1554,6 +1554,20 @@ describe("Dictation web speech", () => {
     said(rec, "orlando florida international");
 
     expect(dictation.state.transcript).toBe("orlando florida international");
+  });
+
+  it("keeps a clicked dictation listening when Chrome ends its session", async () => {
+    const onFinal = vi.fn();
+    const dictation = new Dictation();
+    await dictation.listen({ mode: "hold", onFinal });
+    const rec = instances[0];
+    said(rec, done("book a table"));
+    rec?.onend?.();
+    expect(rec?.start).toHaveBeenCalledTimes(2);
+    expect(onFinal).not.toHaveBeenCalled();
+    said(rec, "for two");
+    dictation.submitHold();
+    expect(onFinal).toHaveBeenCalledExactlyOnceWith("book a table for two");
   });
 
   it.each([

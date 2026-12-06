@@ -6933,6 +6933,14 @@ msgstr "Ukryj klucz webhooka"
 msgid "High"
 msgstr "Wysoki"
 
+#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
+msgid "Hold to talk"
+msgstr "Przytrzymaj, aby mówić"
+
+#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
+msgid "Hold to talk, release to send"
+msgstr "Przytrzymaj, aby mówić. Puść, aby wysłać"
+
 #: apps/mobile/components/vault/vault-item-editor.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
 msgid "Home"
@@ -12267,6 +12275,10 @@ msgstr "Wiadomość Slack"
 #: apps/web/src/pages/routines/routine-editor/add-trigger-menu.tsx
 msgid "Slack not enabled"
 msgstr "Slack nie jest włączony"
+
+#: apps/web/src/pages/shell/composer/hold-to-talk.tsx
+msgid "Slide up to lock"
+msgstr "Przesuń w górę, aby zablokować"
 
 #: apps/mobile/components/inbox/bot-organize-modal.tsx
 #: apps/mobile/components/inbox/chat-menu-items.ios.tsx
