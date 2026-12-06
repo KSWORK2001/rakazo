@@ -266,10 +266,9 @@ it.each([
   await act(async () => toggle());
   await vi.waitFor(() => expect(voice.recordClip).toHaveBeenCalledTimes(2));
   expect(deviceDictation.listen).not.toHaveBeenCalled();
-  expect(Alert.alert).not.toHaveBeenCalledWith(
-    "Could not dictate",
-    expect.stringContaining("phone's dictation"),
-  );
+  // A refused consent shows no dialog; a refused recording shows its error without the hint.
+  if (error instanceof AiConsentBlocked) expect(Alert.alert).not.toHaveBeenCalled();
+  else expect(Alert.alert).toHaveBeenCalledWith("Could not dictate", "Try again.");
   act(() => cancel());
   vi.mocked(deviceDictation.available).mockResolvedValue(false);
 });

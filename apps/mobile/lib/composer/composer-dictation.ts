@@ -3,6 +3,7 @@ import {
   AiConsentBlocked,
   recognitionLocaleTag,
   requestDeadline,
+  transcriberDown,
   transcriberFallback,
   VOICE_RESPONSE_TIMEOUT_MS,
 } from "@rakazo/core";
@@ -237,10 +238,9 @@ export function useComposerDictation({
         // A stall surfaces as the deadline's own message; a cancel stays a cancel.
         const failure =
           deadline.signal.aborted && !mine.cancel.signal.aborted ? deadline.signal.reason : error;
-        // Only a transcriber that is down or failing hands the next dictation to the phone.
         const refused =
           failure instanceof AiConsentBlocked ||
-          (failure instanceof ExpectedTurnFailure && (failure.status ?? 500) < 500);
+          (failure instanceof ExpectedTurnFailure && !transcriberDown(failure.status));
         if (!mine.cancel.signal.aborted && !refused) {
           transcriber.fail();
           mine.transcriberFailed = await dictation.available();

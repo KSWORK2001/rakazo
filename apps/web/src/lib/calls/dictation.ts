@@ -5,6 +5,7 @@ import {
   readJsonObjectWithin,
   recognitionLocaleTag,
   speechLocaleTag,
+  transcriberDown,
   transcriberFallback,
   VOICE_RESPONSE_TIMEOUT_MS,
   withAbort,
@@ -734,8 +735,7 @@ export class Dictation {
       if (!res.ok) {
         const message = voiceAccountErrorText(body) ?? body.error ?? couldNotTranscribe;
         if (body.code === "AI_CONSENT_REQUIRED") invalidateVoiceConsent();
-        // Only a transcriber that is down or failing hands the next dictation to the browser.
-        if (res.status >= 500) this.failTranscriber(mine, message);
+        if (transcriberDown(res.status)) this.failTranscriber(mine, message);
         else this.failListening(mine, message);
         return;
       }
