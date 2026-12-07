@@ -32,6 +32,7 @@ describe("isEchoOfSpeech", () => {
     expect(isEchoOfSpeech(`${reply} wait can you change it to Saturday instead`, reply, 0.4)).toBe(
       false,
     );
+    expect(isEchoOfSpeech(`${reply} stop stop`, reply, 0.4)).toBe(false);
   });
 
   it("drops a looser overlap only at the playback threshold", () => {
