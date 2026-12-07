@@ -257,6 +257,7 @@ export const AccountExportRecordSchema = z.discriminatedUnion("type", [
     updatedAt: IsoDate,
     completedAt: IsoDate.nullable(),
     archivedAt: IsoDate.nullable().optional(),
+    dueDate: z.iso.date().nullable().optional(),
   }),
   z.object({
     type: z.literal("ticket_comment"),

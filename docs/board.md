@@ -10,12 +10,13 @@ desktop window, choose **Board** next to **Chats** in the navigation rail. On a 
 choose **Board** from the account menu instead. In the iOS and Android apps, choose **Board** in
 Settings.
 
-On web and desktop, select **New ticket**, enter a **Title**, choose a bot under **Owner**, and
-select **Create**. On mobile, you can view tickets and change their status, but can't create
+On web and desktop, select **New ticket**, enter a **Title**, optionally set a **Due date**, and
+select **Create**. A ticket stays unassigned unless you choose a bot under **Owner**. On mobile, you can view tickets and change their status, but can't create
 tickets from the board.
 
 Tickets move through **To do**, **In progress**, **In review**, **Blocked**, **Done** and
-**Won't do**. Each has a title, description, owner, priority and comments.
+**Won't do**. Each has a title, description, owner, priority, due date and comments. A ticket
+past its due date that is not finished shows its date in red.
 
 Assign a ticket to a bot and it starts working on it. Bots can also create, update and comment on
 tickets themselves. Ticket work stays out of your chats, but a bot that needs you still posts a

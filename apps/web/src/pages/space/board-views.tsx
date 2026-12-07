@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, Ticket, TicketPriority, TicketStatus } from "@rakazo/contracts";
-import { isTicketCompletedStatus, TICKET_STATUSES } from "@rakazo/contracts";
+import { isTicketCompletedStatus, isTicketOverdue, TICKET_STATUSES } from "@rakazo/contracts";
 import { Badge, Button } from "@rakazo/ui-web";
 import {
   DropdownMenu,
@@ -19,6 +19,7 @@ import {
 import { Ellipsis } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
+import { getActiveUiLocale } from "../../lib/locale/i18n";
 import { useTicketPriorityLabels } from "./ticket-priority";
 import { useTicketStatusLabels } from "./ticket-status";
 
@@ -47,6 +48,24 @@ function TicketBadge({ tone, children }: { tone?: keyof typeof badgeColors; chil
       {colors ? <span aria-hidden className={`size-1.5 rounded-full ${colors.dot}`} /> : null}
       {children}
     </Badge>
+  );
+}
+
+function TicketDue({ ticket }: { ticket: Ticket }) {
+  if (!ticket.dueDate) return null;
+  // A due date is a calendar day, so it is shown in UTC to keep the stored day.
+  const day = new Date(`${ticket.dueDate}T00:00:00Z`).toLocaleDateString(getActiveUiLocale(), {
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  return (
+    <time
+      dateTime={ticket.dueDate}
+      className={`text-label ${isTicketOverdue(ticket) ? "text-destructive" : "text-muted-foreground"}`}
+    >
+      {day}
+    </time>
   );
 }
 
@@ -172,9 +191,12 @@ export function BoardColumns({
                         ) : null}
                       </span>
                       <span className="w-full wrap-break-word font-medium">{ticket.title}</span>
-                      {ticket.assigneeBotId ? (
-                        <span className="text-label text-muted-foreground">
-                          {bots.find((bot) => bot.id === ticket.assigneeBotId)?.name}
+                      {ticket.assigneeBotId || ticket.dueDate ? (
+                        <span className="flex w-full items-center justify-between gap-2">
+                          <span className="truncate text-label text-muted-foreground">
+                            {bots.find((bot) => bot.id === ticket.assigneeBotId)?.name}
+                          </span>
+                          <TicketDue ticket={ticket} />
                         </span>
                       ) : null}
                     </button>
@@ -199,9 +221,10 @@ export function TicketTable({ tickets, bots, onOpen, changing, onArchive }: Tick
     <div className="overflow-hidden rounded-lg border">
       <Table className="min-w-2xl table-fixed">
         <colgroup>
-          <col className="w-[46%]" />
-          <col className="w-[19%]" />
-          <col className="w-[20%]" />
+          <col className="w-[38%]" />
+          <col className="w-[17%]" />
+          <col className="w-[18%]" />
+          <col className="w-[12%]" />
           <col className="w-[15%]" />
         </colgroup>
         <TableHeader className="bg-muted/60">
@@ -214,6 +237,9 @@ export function TicketTable({ tickets, bots, onOpen, changing, onArchive }: Tick
             </TableHead>
             <TableHead scope="col" className="px-4 text-label text-muted-foreground">
               <Trans>Owner</Trans>
+            </TableHead>
+            <TableHead scope="col" className="px-4 text-label text-muted-foreground">
+              <Trans>Due</Trans>
             </TableHead>
             <TableHead scope="col" className="px-4 text-label text-muted-foreground">
               <Trans>Priority</Trans>
@@ -243,6 +269,9 @@ export function TicketTable({ tickets, bots, onOpen, changing, onArchive }: Tick
               </TableCell>
               <TableCell className="truncate px-4 py-1.5 text-muted-foreground">
                 {bots.find((bot) => bot.id === ticket.assigneeBotId)?.name ?? "—"}
+              </TableCell>
+              <TableCell className="px-4 py-1.5">
+                <TicketDue ticket={ticket} />
               </TableCell>
               <TableCell className="px-4 py-1.5">
                 <div className="flex items-center justify-between gap-1">

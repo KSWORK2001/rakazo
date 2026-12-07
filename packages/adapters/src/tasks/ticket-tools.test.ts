@@ -464,7 +464,7 @@ describe("ticket mutations", () => {
   it("uses public parameter names and keeps blank comments rejected", async () => {
     const s = mutationDeps();
     await expect(
-      createTicket(s.deps, { spaceId: "ws", userId: "user-1", title: "Ship" }),
+      createTicket(s.deps, { spaceId: "ws", userId: "user-1", title: "Ship", ownerBotId: "" }),
     ).resolves.toHaveProperty("error", expect.stringContaining("ownerBotId"));
     const result = await commentTicket(s.deps, { spaceId: "ws", id: "", body: " " });
     expect(result).toHaveProperty("error", expect.stringContaining("id:"));
@@ -520,6 +520,20 @@ describe("ticket mutations", () => {
         data: expect.objectContaining({ status: "done", completedAt: expect.any(Date) }),
       }),
     );
+  });
+  it("keeps a ticket with no owner and a due date, wakes nobody, and clears the date", async () => {
+    const s = mutationDeps();
+    const input = { spaceId: "ws", userId: "user-1" };
+    await expect(
+      createTicket(s.deps, { ...input, title: "File taxes", dueDate: "2027-04-15" }),
+    ).resolves.toEqual({
+      ticket: expect.objectContaining({ assigneeBotId: null, dueDate: "2027-04-15" }),
+    });
+    await expect(updateTicket(s.deps, { ...input, id: "t1", dueDate: null })).resolves.toEqual({
+      ticket: expect.objectContaining({ dueDate: null }),
+    });
+    expect(s.prisma.bot.findFirst).not.toHaveBeenCalled();
+    expect(s.changes.mock.calls.map(([value]) => value.wakeAssignee)).toEqual([false, false]);
   });
   it("does not wake a bot creating or assigning a ticket to itself", async () => {
     const s = mutationDeps();

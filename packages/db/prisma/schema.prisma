@@ -3152,6 +3152,7 @@ model Ticket {
   description     String?
   status          String    @default("todo")
   priority        String?
+  dueDate         DateTime? @db.Date
   assigneeBotId   String?
   assigneeBot     Bot?      @relation("TicketAssigneeBot", fields: [assigneeBotId], references: [id], onDelete: SetNull)
   createdByBotId  String?

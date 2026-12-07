@@ -106,8 +106,21 @@ export const TicketSchema = z.object({
   completedAt: z.string().nullable(),
   /** Older servers omit this field and cannot archive tickets. */
   archivedAt: z.string().nullable().optional(),
+  /** A calendar day (YYYY-MM-DD). Older servers omit this field. */
+  dueDate: z.iso.date().nullable().optional(),
 });
 export type Ticket = z.infer<typeof TicketSchema>;
+
+/** Past its due day in the viewer's time zone and not yet finished. */
+export function isTicketOverdue(
+  ticket: Pick<Ticket, "dueDate" | "status">,
+  now = new Date(),
+): boolean {
+  if (!ticket.dueDate || isTicketCompletedStatus(ticket.status)) return false;
+  const pad = (value: number) => String(value).padStart(2, "0");
+  const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+  return ticket.dueDate < today;
+}
 
 export function ticketInScope(ticket: Ticket, scope: TicketListScope): boolean {
   if (ticket.archivedAt) return scope === "archived";
@@ -141,7 +154,9 @@ export const CreateTicketInput = z.object({
   title: z.string().trim().min(1).max(TICKET_TITLE_MAX_LENGTH),
   description: z.string().max(TICKET_DESCRIPTION_MAX_LENGTH).optional(),
   priority: TicketPrioritySchema.default(DEFAULT_TICKET_PRIORITY),
-  assigneeBotId: Id,
+  dueDate: z.iso.date().optional(),
+  /** Omit to leave it unassigned; a bot owner starts working on it. */
+  assigneeBotId: Id.optional(),
 });
 export type CreateTicketInput = z.infer<typeof CreateTicketInput>;
 
@@ -152,7 +167,8 @@ export const UpdateTicketInput = z.object({
   priority: TicketPrioritySchema.nullable().optional(),
   status: TicketStatusSchema.optional(),
   archived: z.boolean().optional(),
-  assigneeBotId: Id.optional(),
+  dueDate: z.iso.date().nullable().optional(),
+  assigneeBotId: Id.nullable().optional(),
 });
 export type UpdateTicketInput = z.infer<typeof UpdateTicketInput>;
 

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { TicketStatus } from "./board.js";
 import {
   CreateTicketInput,
   GetTicketInput,
   isTicketCompletedStatus,
+  isTicketOverdue,
   parseTicketRef,
   TICKET_PRIORITIES,
   TICKET_STATUSES,
@@ -104,14 +106,30 @@ describe("ticket contracts", () => {
     expect(() => GetTicketInput.parse({ id: "ticket-1", ref: "RAK-1" })).toThrow();
   });
 
-  it("requires an owner bot when creating a ticket", () => {
-    expect(() => CreateTicketInput.parse({ title: "Ship" })).toThrow();
+  it("lets a ticket have no bot owner, and clears the owner with null", () => {
+    expect(CreateTicketInput.parse({ title: "Ship" })).not.toHaveProperty("assigneeBotId");
+    expect(UpdateTicketInput.parse({ id: "ticket-1", assigneeBotId: null }).assigneeBotId).toBe(
+      null,
+    );
   });
 
-  it("changes the owner without allowing it to be cleared", () => {
-    expect(UpdateTicketInput.parse({ id: "ticket-1", assigneeBotId: "bot-2" }).assigneeBotId).toBe(
-      "bot-2",
+  it("is overdue only after its due day ends, and never once finished", () => {
+    const now = new Date(2027, 3, 15, 23, 59);
+    const due = (dueDate: string | null, status: TicketStatus = "todo") =>
+      isTicketOverdue({ dueDate, status }, now);
+    expect(due("2027-04-15")).toBe(false);
+    expect(due("2027-04-14")).toBe(true);
+    expect(due("2027-04-14", "done")).toBe(false);
+    expect(due(null)).toBe(false);
+  });
+
+  it("accepts a due date only as a calendar day", () => {
+    expect(CreateTicketInput.parse({ title: "Ship", dueDate: "2027-02-28" }).dueDate).toBe(
+      "2027-02-28",
     );
-    expect(() => UpdateTicketInput.parse({ id: "ticket-1", assigneeBotId: null })).toThrow();
+    expect(UpdateTicketInput.parse({ id: "ticket-1", dueDate: null }).dueDate).toBe(null);
+    for (const dueDate of ["2027-02-30", "2027-02-28T10:00:00Z", "next week"]) {
+      expect(() => CreateTicketInput.parse({ title: "Ship", dueDate })).toThrow();
+    }
   });
 });

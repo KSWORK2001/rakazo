@@ -147,7 +147,7 @@ export function boardsRoutes(ctx: RouterContext) {
       }),
       create: boardEnabled.tickets.create.handler(async ({ context, input }) => {
         await resolveSpaceBoard(deps.prisma, context.actor.spaceId, input.boardId);
-        await repos.getBot(context.actor, input.assigneeBotId);
+        if (input.assigneeBotId) await repos.getBot(context.actor, input.assigneeBotId);
         const result = await createTicket(ticketDeps, {
           ...input,
           spaceId: context.actor.spaceId,

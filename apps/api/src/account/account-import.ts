@@ -893,6 +893,7 @@ class AccountImporter implements ArchiveSink {
             updatedAt: new Date(record.updatedAt),
             completedAt: date(record.completedAt),
             archivedAt: date(record.archivedAt ?? null),
+            dueDate: date(record.dueDate ?? null),
           },
         });
         return;

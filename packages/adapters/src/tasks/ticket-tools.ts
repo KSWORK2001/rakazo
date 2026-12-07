@@ -115,6 +115,7 @@ function toTicketListItem(
     description: truncateDescription(dto.description),
     status: dto.status,
     priority: dto.priority,
+    ...(dto.dueDate ? { dueDate: dto.dueDate } : {}),
     assigneeBotId: dto.assigneeBotId,
     updatedAt: dto.updatedAt,
     ...(dto.archivedAt ? { archivedAt: dto.archivedAt } : {}),
@@ -221,6 +222,7 @@ export async function createTicket(
     title: string;
     description?: string;
     priority?: string;
+    dueDate?: string;
     ownerBotId?: string;
   },
 ) {
@@ -230,7 +232,8 @@ export async function createTicket(
   });
   if (!parsed.success) return { error: ticketInputError(parsed.error) };
   const data = parsed.data;
-  if (!(await ownBotInSpace(deps, input, data.assigneeBotId))) return { error: "Unknown bot." };
+  if (data.assigneeBotId && !(await ownBotInSpace(deps, input, data.assigneeBotId)))
+    return { error: "Unknown bot." };
   const board = await ensureBoard(deps.prisma, input.spaceId);
   const row = await deps.prisma.$transaction(async (tx) => {
     const number = await allocateTicketNumber(tx, board.id);
@@ -242,7 +245,8 @@ export async function createTicket(
         title: data.title,
         description: data.description ?? null,
         priority: data.priority,
-        assigneeBotId: data.assigneeBotId,
+        dueDate: data.dueDate ? new Date(data.dueDate) : null,
+        assigneeBotId: data.assigneeBotId ?? null,
         createdByBotId: input.botId ?? null,
         createdByUserId: input.userId,
       },
@@ -253,7 +257,7 @@ export async function createTicket(
     boardId: board.id,
     ticketId: row.id,
     assigneeBotId: row.assigneeBotId,
-    wakeAssignee: row.assigneeBotId !== input.botId,
+    wakeAssignee: row.assigneeBotId !== null && row.assigneeBotId !== input.botId,
   });
   return { ticket: toTicketDto(row, board.ticketPrefix) };
 }
@@ -270,7 +274,8 @@ export async function updateTicket(
     priority?: string | null;
     status?: string;
     archived?: boolean;
-    ownerBotId?: string;
+    dueDate?: string | null;
+    ownerBotId?: string | null;
   },
 ) {
   const parsed = UpdateTicketInput.safeParse({ ...input, assigneeBotId: input.ownerBotId });
@@ -292,6 +297,9 @@ export async function updateTicket(
         ...(data.description !== undefined ? { description: data.description } : {}),
         ...(data.priority !== undefined ? { priority: data.priority ?? "normal" } : {}),
         ...(data.assigneeBotId !== undefined ? { assigneeBotId: data.assigneeBotId } : {}),
+        ...(data.dueDate !== undefined
+          ? { dueDate: data.dueDate ? new Date(data.dueDate) : null }
+          : {}),
         ...(data.archived !== undefined
           ? { archivedAt: data.archived ? (current.archivedAt ?? new Date()) : null }
           : {}),
@@ -310,7 +318,10 @@ export async function updateTicket(
     return {
       row,
       wakeAssignee:
-        !row.archivedAt && (reassigned || restored) && row.assigneeBotId !== input.botId,
+        !row.archivedAt &&
+        (reassigned || restored) &&
+        row.assigneeBotId !== null &&
+        row.assigneeBotId !== input.botId,
     };
   });
   if (!result) return { error: "Ticket not found." };

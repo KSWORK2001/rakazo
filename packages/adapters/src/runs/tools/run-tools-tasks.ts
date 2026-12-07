@@ -177,6 +177,7 @@ export const taskTools: ToolHandlers = {
         title: String(args.title ?? ""),
         description: args.description !== undefined ? String(args.description) : undefined,
         priority: args.priority !== undefined ? String(args.priority) : undefined,
+        dueDate: args.dueDate ? String(args.dueDate) : undefined,
         ownerBotId: args.ownerBotId !== undefined ? String(args.ownerBotId) : undefined,
       }),
     );
@@ -195,6 +196,7 @@ export const taskTools: ToolHandlers = {
         priority: args.priority !== undefined ? String(args.priority) : undefined,
         status: args.status !== undefined ? String(args.status) : undefined,
         archived: typeof args.archived === "boolean" ? args.archived : undefined,
+        dueDate: args.dueDate !== undefined ? String(args.dueDate) || null : undefined,
         ownerBotId: args.ownerBotId !== undefined ? String(args.ownerBotId) : undefined,
       }),
     );

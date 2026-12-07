@@ -321,6 +321,7 @@ export const workTools: ConnectorTool[] = [
           enum: TICKET_PRIORITIES,
           description: "Priority. Defaults to normal.",
         },
+        dueDate: { type: "string", description: "Due day, YYYY-MM-DD." },
         ownerBotId: {
           type: "string",
           description: "Bot in this space to own it. Defaults to you.",
@@ -340,6 +341,7 @@ export const workTools: ConnectorTool[] = [
         description: { type: "string", maxLength: TICKET_DESCRIPTION_MAX_LENGTH },
         priority: { type: "string", enum: TICKET_PRIORITIES },
         status: { type: "string", enum: TICKET_STATUSES },
+        dueDate: { type: "string", description: "Due day, YYYY-MM-DD. Empty clears it." },
         archived: {
           type: "boolean",
           description: "True to archive, false to restore. Keeps the ticket status and history.",

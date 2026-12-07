@@ -108,6 +108,7 @@ export function toTicketDto(row: TicketRow, ticketPrefix: string): Ticket {
     updatedAt: row.updatedAt.toISOString(),
     completedAt: row.completedAt ? row.completedAt.toISOString() : null,
     archivedAt: row.archivedAt?.toISOString() ?? null,
+    dueDate: row.dueDate?.toISOString().slice(0, 10) ?? null,
   };
 }
 

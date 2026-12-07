@@ -297,7 +297,7 @@ it("returns a dragged ticket to its column when the status change fails", async 
   }
 });
 
-it("creates a ticket without a status picker", async () => {
+it("creates an unassigned ticket without a status picker", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   api.bots.list.mockResolvedValue([bot("bot-1", "Helper")]);
   api.tickets.list.mockResolvedValue({ tickets: [] });
@@ -329,7 +329,6 @@ it("creates a ticket without a status picker", async () => {
     expect(api.tickets.create).toHaveBeenCalledWith({
       title: "Launch",
       description: "",
-      assigneeBotId: "bot-1",
       priority: "normal",
     });
   } finally {

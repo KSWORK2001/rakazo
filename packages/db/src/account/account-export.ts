@@ -510,6 +510,7 @@ async function* spaceRecords(
         updatedAt: iso(ticket.updatedAt),
         completedAt: isoOrNull(ticket.completedAt),
         archivedAt: isoOrNull(ticket.archivedAt),
+        dueDate: ticket.dueDate?.toISOString().slice(0, 10) ?? null,
       };
       for (let cursor: { createdAt: Date; id: string } | null = null; ; ) {
         const comments: Awaited<ReturnType<typeof prisma.ticketComment.findMany>> =

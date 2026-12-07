@@ -305,6 +305,7 @@ function sourceRecords(): AccountExportRecord[] {
       createdAt: at,
       updatedAt: at,
       completedAt: null,
+      dueDate: "2027-04-15",
     },
     {
       type: "ticket_comment",
@@ -606,6 +607,7 @@ describePostgres("account import (PostgreSQL)", () => {
     expect(board.tickets[0]).toMatchObject({
       assigneeBotId: child.id,
       createdByUserId: userId,
+      dueDate: new Date("2027-04-15"),
     });
     expect(board.tickets[0]!.comments[0]).toMatchObject({ authorUserId: userId, body: "On it" });
   });
