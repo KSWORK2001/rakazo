@@ -31,6 +31,7 @@ import {
 import { SKILL_TOOL_NAMES } from "../../tools/skill-tools.js";
 import {
   backgroundRunToolUnavailableReason,
+  boardWriteToolUnavailableReason,
   computerUnavailableToolReason,
   createdRunToolUnavailableReason,
   disabledBuiltinToolUnavailableReason,
@@ -100,6 +101,10 @@ const FLEET_TOOL_NAMES_SET: ReadonlySet<string> = new Set(FLEET_TOOL_NAMES);
 export const FLEET_WRITE_TOOL_NAMES_SET: ReadonlySet<string> = new Set(FLEET_WRITE_TOOL_NAMES);
 
 const BOARD_WRITE_TOOL_NAMES_SET: ReadonlySet<string> = new Set(BOARD_WRITE_TOOL_NAMES);
+
+function isBoardTool(name: string): boolean {
+  return name === "board_tickets" || name.startsWith("ticket_");
+}
 
 /**
  * The creation intro asks what the bot is for and records the answer on its own profile.
@@ -265,8 +270,7 @@ export function selectBuiltinToolsForRun(options: {
       // from spawn_bot, and its reply starts a run that offers message_bot.
       (options.hasTeammates !== false || tool.name !== "message_bot") &&
       (options.hasGroups === true || tool.name !== "post_to_group") &&
-      (options.ticketBoardEnabled ||
-        (tool.name !== "board_tickets" && !tool.name.startsWith("ticket_"))) &&
+      (options.ticketBoardEnabled || !isBoardTool(tool.name)) &&
       (options.boardWrite || !BOARD_WRITE_TOOL_NAMES_SET.has(tool.name)) &&
       (!isBackgroundRunTrigger(options.trigger) || !BACKGROUND_DROPPED_TOOL_NAMES.has(tool.name)) &&
       (options.voiceCall || tool.name !== "end_call") &&
@@ -300,10 +304,9 @@ export function selectBuiltinToolsForRun(options: {
             "forget_memory",
             "reflect_memory",
             "task_catalog",
-            "board_tickets",
           ].includes(tool.name) &&
           !tool.name.startsWith("scratchpad_") &&
-          !tool.name.startsWith("ticket_"))),
+          !isBoardTool(tool.name))),
   );
   const routed =
     options.hasTeammates !== false && offered.some((tool) => tool.name === "create_child_routine")
@@ -362,6 +365,9 @@ export function unavailableBuiltinToolReasons(
       reasons[name] = backgroundRunToolUnavailableReason(name, offeredNames.has("ticket_comment"));
     } else if (options.trigger === "routine" && ROUTINE_RUN_HIDDEN_TOOLS.has(name)) {
       reasons[name] = routineRunToolUnavailableReason(name);
+    } else if (offeredNames.has("board_tickets") && BOARD_WRITE_TOOL_NAMES_SET.has(name)) {
+      // A run that reads the board drops a write tool, once not turned off, only without boardWrite.
+      reasons[name] = boardWriteToolUnavailableReason(name);
     }
   }
   return reasons;
@@ -399,9 +405,7 @@ export function filterPageBrowserTools<T extends { name: string }>(
 
 /** The ticket board tools this run was offered, the same decision as tool selection. */
 export function offeredBoardTools(tools: readonly { name: string }[]): string[] {
-  return tools
-    .map((tool) => tool.name)
-    .filter((name) => name === "board_tickets" || name.startsWith("ticket_"));
+  return tools.map((tool) => tool.name).filter(isBoardTool);
 }
 
 /** The fleet tools this run was offered, the same decision as tool selection. */

@@ -104,6 +104,7 @@ function BotSettings() {
     dailyCheckIns: boolean;
     crossSpaceCommunication: boolean;
     fleetManagement: boolean;
+    boardWrite: boolean;
     replyMode: boolean;
   } | null>(null);
   const meQuery = useScreenQuery(rpcQuery("me"));
@@ -152,7 +153,8 @@ function BotSettings() {
   const boardWrite = useBotSetting(botId, "boardWrite", bot?.boardWrite ?? false, {
     onFailed: saveFailed,
   });
-  const boardShown = hasLab(me?.labs, "board") || Boolean(bot?.boardWrite);
+  // Like the other permission rows, it stays once shown so turning it off can be undone.
+  const boardShown = hasLab(me?.labs, "board") || Boolean(changed?.boardWrite);
   const replyMode = useBotSetting(botId, "replyMode", bot?.replyMode ?? "chat", {
     onFailed: saveFailed,
   });
@@ -197,6 +199,7 @@ function BotSettings() {
           dailyCheckIns: next.dailyCheckIns === false,
           crossSpaceCommunication: next.crossSpaceCommunication === false,
           fleetManagement: !next.fleetManagement,
+          boardWrite: next.boardWrite === true,
           replyMode: next.replyMode === "messages",
         },
     );

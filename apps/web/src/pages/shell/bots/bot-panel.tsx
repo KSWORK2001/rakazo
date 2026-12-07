@@ -179,6 +179,7 @@ export function BotSettings({
     dailyCheckIns: bot.dailyCheckIns === false,
     crossSpaceCommunication: bot.crossSpaceCommunication === false,
     fleetManagement: !bot.fleetManagement,
+    boardWrite: bot.boardWrite === true,
     tools: (bot.disabledBuiltinTools ?? []).length > 0,
     replyMode: bot.replyMode === "messages",
   };
@@ -190,6 +191,7 @@ export function BotSettings({
     crossSpaceCommunication:
       changedBefore.crossSpaceCommunication || changedNow.crossSpaceCommunication,
     fleetManagement: changedBefore.fleetManagement || changedNow.fleetManagement,
+    boardWrite: changedBefore.boardWrite || changedNow.boardWrite,
     tools: changedBefore.tools || changedNow.tools,
     replyMode: changedBefore.replyMode || changedNow.replyMode,
   };
@@ -810,7 +812,7 @@ export function BotSettings({
                   }}
                 />
               ) : null}
-              {boardLab || bot.boardWrite ? (
+              {boardLab || changed.boardWrite ? (
                 <SwitchRow
                   id={`${ids}-board-write`}
                   label={<Trans>Edit the board</Trans>}

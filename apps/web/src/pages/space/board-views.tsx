@@ -55,6 +55,7 @@ function TicketDue({ ticket }: { ticket: Ticket }) {
   if (!ticket.dueDate) return null;
   // A due date is a calendar day, so it is shown in UTC to keep the stored day.
   const day = new Date(`${ticket.dueDate}T00:00:00Z`).toLocaleDateString(getActiveUiLocale(), {
+    ...(ticket.dueDate.startsWith(String(new Date().getFullYear())) ? {} : { year: "numeric" }),
     month: "short",
     day: "numeric",
     timeZone: "UTC",

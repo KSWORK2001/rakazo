@@ -18,6 +18,10 @@ export function backgroundRunToolUnavailableReason(
     : `${name} is not available in a background run.`;
 }
 
+export function boardWriteToolUnavailableReason(name: string): string {
+  return `${name} is not available: this bot can read the board but not change it. The owner can turn on Edit the board in this bot's settings.`;
+}
+
 export function disabledBuiltinToolUnavailableReason(name: string): string {
   return `${name} is turned off for this bot.`;
 }

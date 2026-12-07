@@ -1,4 +1,4 @@
-import { FLEET_WRITE_TOOL_NAMES } from "@rakazo/contracts";
+import { BOARD_WRITE_TOOL_NAMES, FLEET_WRITE_TOOL_NAMES } from "@rakazo/contracts";
 import { runReadsThreadHistory, toolRequiresExplicitApproval } from "@rakazo/core";
 import { MODEL_CANNOT_SEE_MESSAGE } from "../../models/model-vision.prompt.js";
 import { SCHEDULE_TOOL_NAMES } from "../../tools/schedule-tools.js";
@@ -282,12 +282,25 @@ function spawnBotClause(disabled?: ReadonlySet<string>): string | undefined {
 function boardClause(offered: readonly string[] | undefined): string | undefined {
   const names = new Set(offered);
   if (!names.has("board_tickets")) return undefined;
+  const uses = [
+    ["ticket_get", "read one with ticket_get"],
+    ["ticket_create", "add tickets with ticket_create"],
+    [
+      "ticket_update",
+      "edit them, move them to another status, or archive them (the way to delete) with ticket_update",
+    ],
+    ["ticket_comment", "note progress with ticket_comment"],
+  ]
+    .filter(([name]) => names.has(name!))
+    .map(([, use]) => use);
+  const writes = BOARD_WRITE_TOOL_NAMES.some((name) => names.has(name));
   return [
-    "The space has a Kanban ticket board of tasks, deadlines and targets: each ticket has a status column, a priority and an optional due date. Read it with board_tickets and ticket_get (load them with find_tool).",
-    names.has("ticket_update")
-      ? "Add tickets with ticket_create; edit them, move them to another status, or archive them (the way to delete) with ticket_update; note progress with ticket_comment."
-      : "You cannot change it; only the owner can allow that, in your settings.",
-  ].join(" ");
+    "The space has a Kanban ticket board of tasks, deadlines and targets: each ticket has a status column, a priority and an optional due date.",
+    `List it with board_tickets${uses.length ? `; ${uses.join("; ")}` : ""} (load them with find_tool).`,
+    writes ? undefined : "You cannot change it; only the owner can allow that, in your settings.",
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** The fleet rules, naming only the tools the run was offered; none without a write tool. */

@@ -74,11 +74,15 @@ export async function scheduleCreateRefusal(
   return error ? { error } : undefined;
 }
 
-/** Serializers send unused fields as null or "", so only "none" clears a ticket field. */
+/** Serializers send unused fields as null or "", so those mean "leave it as is". */
+function givenText(value: unknown): string | undefined {
+  return argumentGiven(value) ? String(value) : undefined;
+}
+
+/** Like givenText, but "none" clears the ticket field. */
 function noneClears(value: unknown): string | null | undefined {
-  if (!argumentGiven(value)) return undefined;
-  const text = String(value).trim();
-  return text === "none" ? null : text;
+  const text = givenText(value)?.trim();
+  return text?.toLowerCase() === "none" ? null : text;
 }
 
 /** The task catalog, scratchpad, ticket board, schedules and skills. */
@@ -156,10 +160,10 @@ export const taskTools: ToolHandlers = {
     return call.finish(
       await listBoardTickets(deps, {
         spaceId: run.spaceId,
-        status: args.status !== undefined ? String(args.status) : undefined,
+        status: givenText(args.status),
         archived: args.archived === true,
-        assigneeBotId: args.ownerBotId !== undefined ? String(args.ownerBotId) : undefined,
-        cursor: args.cursor !== undefined ? String(args.cursor) : undefined,
+        assigneeBotId: givenText(args.ownerBotId),
+        cursor: givenText(args.cursor),
       }),
     );
   },
@@ -182,8 +186,8 @@ export const taskTools: ToolHandlers = {
         botId: bot.id,
         userId: run.userId,
         title: String(args.title ?? ""),
-        description: args.description !== undefined ? String(args.description) : undefined,
-        priority: args.priority !== undefined ? String(args.priority) : undefined,
+        description: args.description != null ? String(args.description) : undefined,
+        priority: givenText(args.priority),
         dueDate: noneClears(args.dueDate) ?? undefined,
         ownerBotId: noneClears(args.ownerBotId),
       }),
@@ -198,10 +202,10 @@ export const taskTools: ToolHandlers = {
         botId: bot.id,
         userId: run.userId,
         id: String(args.id ?? ""),
-        title: args.title !== undefined ? String(args.title) : undefined,
-        description: args.description !== undefined ? String(args.description) : undefined,
-        priority: args.priority !== undefined ? String(args.priority) : undefined,
-        status: args.status !== undefined ? String(args.status) : undefined,
+        title: givenText(args.title),
+        description: args.description != null ? String(args.description) : undefined,
+        priority: givenText(args.priority),
+        status: givenText(args.status),
         archived: typeof args.archived === "boolean" ? args.archived : undefined,
         dueDate: noneClears(args.dueDate),
         ownerBotId: noneClears(args.ownerBotId),

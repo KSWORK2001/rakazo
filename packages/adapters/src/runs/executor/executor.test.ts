@@ -1644,6 +1644,32 @@ describe("userTurnInstructions", () => {
     expect(instructions.join("\n\n")).not.toContain("Current date and time:");
   });
 
+  it("describes the ticket board naming only the board tools the run was offered", () => {
+    const board = (offeredBoardTools: string[]) =>
+      userTurnInstructions({
+        ...base,
+        groupContext: undefined,
+        messagingContext: undefined,
+        redactedMemoryContext: undefined,
+        redactedScratchpadContext: undefined,
+        hasHistoricalContext: false,
+        agentEnvironmentInstruction: undefined,
+        botDirectory: undefined,
+        pluginLine: undefined,
+        agentSkillsLine: undefined,
+        taughtSkillsLine: undefined,
+        offeredBoardTools,
+      }).find((line) => line?.includes("Kanban"));
+    expect(board([])).toBeUndefined();
+    const readOnly = board(["board_tickets", "ticket_get"]);
+    expect(readOnly).toContain("ticket_get");
+    expect(readOnly).toContain("only the owner can allow that");
+    expect(readOnly).not.toMatch(/ticket_(create|update|comment)/);
+    const createOnly = board(["board_tickets", "ticket_create"]);
+    expect(createOnly).toContain("ticket_create");
+    expect(createOnly).not.toMatch(/ticket_(get|update|comment)|only the owner/);
+  });
+
   it("leaves background helpers out of the guidance where a turn cannot start one", () => {
     const instructions = userTurnInstructions({
       ...base,
