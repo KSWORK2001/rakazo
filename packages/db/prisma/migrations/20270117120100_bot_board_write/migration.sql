@@ -1,0 +1,1 @@
+ALTER TABLE "bots" ADD COLUMN "boardWrite" BOOLEAN NOT NULL DEFAULT false;

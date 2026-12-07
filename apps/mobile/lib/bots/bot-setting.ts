@@ -12,6 +12,7 @@ type BotSettingKey =
   | "dailyCheckIns"
   | "crossSpaceCommunication"
   | "fleetManagement"
+  | "boardWrite"
   | "managerBotId"
   | "replyMode";
 

@@ -273,7 +273,8 @@ export const workTools: ConnectorTool[] = [
   },
   {
     name: "board_tickets",
-    description: "List board tickets. Continue with nextCursor when returned.",
+    description:
+      "List the Kanban board's tickets (cards) with status, priority and due date. Continue with nextCursor when returned.",
     inputSchema: {
       type: "object",
       properties: {
@@ -302,7 +303,7 @@ export const workTools: ConnectorTool[] = [
   },
   {
     name: "ticket_create",
-    description: "Create a ticket. Owner defaults to you.",
+    description: "Add a ticket (card) to the Kanban board, such as a task, deadline or target.",
     inputSchema: {
       type: "object",
       properties: {
@@ -324,7 +325,8 @@ export const workTools: ConnectorTool[] = [
         dueDate: { type: "string", description: "Due day, YYYY-MM-DD." },
         ownerBotId: {
           type: "string",
-          description: "Bot in this space to own it. Defaults to you.",
+          description:
+            'Bot in this space to own it, which then works on it. Defaults to you; "none" leaves it unassigned.',
         },
       },
       required: ["title"],
@@ -332,7 +334,8 @@ export const workTools: ConnectorTool[] = [
   },
   {
     name: "ticket_update",
-    description: "Update, archive, or restore a ticket.",
+    description:
+      "Edit a ticket, move it to another status column, or archive (delete) or restore it.",
     inputSchema: {
       type: "object",
       properties: {
@@ -341,12 +344,12 @@ export const workTools: ConnectorTool[] = [
         description: { type: "string", maxLength: TICKET_DESCRIPTION_MAX_LENGTH },
         priority: { type: "string", enum: TICKET_PRIORITIES },
         status: { type: "string", enum: TICKET_STATUSES },
-        dueDate: { type: "string", description: "Due day, YYYY-MM-DD. Empty clears it." },
+        dueDate: { type: "string", description: 'Due day, YYYY-MM-DD. "none" clears it.' },
         archived: {
           type: "boolean",
           description: "True to archive, false to restore. Keeps the ticket status and history.",
         },
-        ownerBotId: { type: "string" },
+        ownerBotId: { type: "string", description: '"none" unassigns it.' },
       },
       required: ["id"],
     },

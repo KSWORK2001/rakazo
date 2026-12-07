@@ -1,4 +1,5 @@
 import {
+  BOARD_WRITE_TOOL_NAMES,
   disabledBuiltinToolSet,
   FLEET_TOOL_NAMES,
   FLEET_WRITE_TOOL_NAMES,
@@ -98,6 +99,8 @@ const FLEET_TOOL_NAMES_SET: ReadonlySet<string> = new Set(FLEET_TOOL_NAMES);
 
 export const FLEET_WRITE_TOOL_NAMES_SET: ReadonlySet<string> = new Set(FLEET_WRITE_TOOL_NAMES);
 
+const BOARD_WRITE_TOOL_NAMES_SET: ReadonlySet<string> = new Set(BOARD_WRITE_TOOL_NAMES);
+
 /**
  * The creation intro asks what the bot is for and records the answer on its own profile.
  * It must not act (shell, computer, scheduling, spawning another bot, ...) before the user
@@ -180,6 +183,8 @@ export function selectBuiltinToolsForRun(options: {
   /** Built-in names this bot turned off. Unknown names are ignored. */
   disabledBuiltinTools?: readonly string[];
   fleetManagement?: boolean;
+  /** The owner let this bot change the ticket board. */
+  boardWrite?: boolean;
   /** False when the Space has no other bot to message. */
   hasTeammates?: boolean;
   /** The bot belongs to a group other than the one this run is in. */
@@ -262,6 +267,7 @@ export function selectBuiltinToolsForRun(options: {
       (options.hasGroups === true || tool.name !== "post_to_group") &&
       (options.ticketBoardEnabled ||
         (tool.name !== "board_tickets" && !tool.name.startsWith("ticket_"))) &&
+      (options.boardWrite || !BOARD_WRITE_TOOL_NAMES_SET.has(tool.name)) &&
       (!isBackgroundRunTrigger(options.trigger) || !BACKGROUND_DROPPED_TOOL_NAMES.has(tool.name)) &&
       (options.voiceCall || tool.name !== "end_call") &&
       (emailMailbox || !EMAIL_INBOX_TOOL_NAMES.has(tool.name)) &&
@@ -389,6 +395,13 @@ export function filterPageBrowserTools<T extends { name: string }>(
 ): T[] {
   if (pageBrowserAllowed) return tools;
   return tools.filter((tool) => !PAGE_BROWSER_TOOL_NAMES.has(tool.name));
+}
+
+/** The ticket board tools this run was offered, the same decision as tool selection. */
+export function offeredBoardTools(tools: readonly { name: string }[]): string[] {
+  return tools
+    .map((tool) => tool.name)
+    .filter((name) => name === "board_tickets" || name.startsWith("ticket_"));
 }
 
 /** The fleet tools this run was offered, the same decision as tool selection. */

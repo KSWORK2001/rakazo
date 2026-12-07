@@ -149,6 +149,10 @@ function BotSettings() {
   const fleet = useBotSetting(botId, "fleetManagement", bot?.fleetManagement ?? true, {
     onFailed: saveFailed,
   });
+  const boardWrite = useBotSetting(botId, "boardWrite", bot?.boardWrite ?? false, {
+    onFailed: saveFailed,
+  });
+  const boardShown = hasLab(me?.labs, "board") || Boolean(bot?.boardWrite);
   const replyMode = useBotSetting(botId, "replyMode", bot?.replyMode ?? "chat", {
     onFailed: saveFailed,
   });
@@ -163,6 +167,7 @@ function BotSettings() {
     dailyCheckIns.pending ||
     crossSpace.pending ||
     fleet.pending ||
+    boardWrite.pending ||
     manager.pending ||
     replyMode.pending;
 
@@ -652,9 +657,10 @@ function BotSettings() {
             ) : null}
             {changed?.dailyCheckIns ||
             changed?.crossSpaceCommunication ||
-            changed?.fleetManagement ? (
+            changed?.fleetManagement ||
+            boardShown ? (
               <SettingsGroup label={t`Permissions`}>
-                {changed.dailyCheckIns ? (
+                {changed?.dailyCheckIns ? (
                   <SettingsSwitch
                     label={t`Daily check-ins on unfinished work`}
                     value={dailyCheckIns.value}
@@ -666,7 +672,7 @@ function BotSettings() {
                     }}
                   />
                 ) : null}
-                {changed.crossSpaceCommunication ? (
+                {changed?.crossSpaceCommunication ? (
                   <SettingsSwitch
                     label={t`Allow cross-space bot communication`}
                     value={crossSpace.value}
@@ -678,7 +684,7 @@ function BotSettings() {
                     }}
                   />
                 ) : null}
-                {changed.fleetManagement ? (
+                {changed?.fleetManagement ? (
                   <SettingsSwitch
                     label={t`Manage other bots`}
                     onChange={(value) => {
@@ -687,6 +693,18 @@ function BotSettings() {
                       fleet.set(value);
                     }}
                     value={fleet.value}
+                    disabled={saving.pending}
+                  />
+                ) : null}
+                {boardShown ? (
+                  <SettingsSwitch
+                    label={t`Edit the board`}
+                    onChange={(value) => {
+                      if (!botId) return;
+                      setError(null);
+                      boardWrite.set(value);
+                    }}
+                    value={boardWrite.value}
                     disabled={saving.pending}
                   />
                 ) : null}

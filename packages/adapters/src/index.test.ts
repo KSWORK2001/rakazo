@@ -295,13 +295,21 @@ describe("builtin tools", () => {
       "ticket_update",
       "ticket_comment",
     ];
-    const enabled = selectBuiltinToolsForRun({ ...options, ticketBoardEnabled: true }).map(
-      (tool) => tool.name,
-    );
+    const enabled = selectBuiltinToolsForRun({
+      ...options,
+      ticketBoardEnabled: true,
+      boardWrite: true,
+    }).map((tool) => tool.name);
     const disabled = selectBuiltinToolsForRun({ ...options, ticketBoardEnabled: false }).map(
       (tool) => tool.name,
     );
     expect(enabled.filter((name) => ticketNames.includes(name))).toEqual(ticketNames);
+    // Every bot reads the board; changing it needs the owner's grant.
+    expect(
+      selectBuiltinToolsForRun({ ...options, ticketBoardEnabled: true })
+        .map((tool) => tool.name)
+        .filter((name) => ticketNames.includes(name)),
+    ).toEqual(["board_tickets", "ticket_get"]);
     expect(disabled).toEqual(enabled.filter((name) => !ticketNames.includes(name)));
     expect(
       selectBuiltinToolsForRun({

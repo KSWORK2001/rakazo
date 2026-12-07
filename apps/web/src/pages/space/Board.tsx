@@ -418,7 +418,10 @@ function TicketDialog({
                     disabled={busy}
                     options={[
                       { value: NO_BOT, label: t`Unassigned` },
-                      ...bots.map((bot) => ({ value: bot.id, label: bot.name })),
+                      // A bot works a ticket through the board, so only one allowed to edit it can own one.
+                      ...bots
+                        .filter((bot) => bot.boardWrite || bot.id === owner)
+                        .map((bot) => ({ value: bot.id, label: bot.name })),
                     ]}
                   />
                   {ownerBot ? (

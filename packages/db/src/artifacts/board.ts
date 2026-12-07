@@ -90,6 +90,11 @@ function coerceTicketPriority(value: string | null | undefined): TicketPriority 
   return parsed.success ? parsed.data : "normal";
 }
 
+/** A stored due day (UTC midnight) as the `YYYY-MM-DD` the contracts use. */
+export function ticketDueDate(row: { dueDate: Date | null }): string | null {
+  return row.dueDate?.toISOString().slice(0, 10) ?? null;
+}
+
 export function toTicketDto(row: TicketRow, ticketPrefix: string): Ticket {
   return {
     id: row.id,
@@ -108,7 +113,7 @@ export function toTicketDto(row: TicketRow, ticketPrefix: string): Ticket {
     updatedAt: row.updatedAt.toISOString(),
     completedAt: row.completedAt ? row.completedAt.toISOString() : null,
     archivedAt: row.archivedAt?.toISOString() ?? null,
-    dueDate: row.dueDate?.toISOString().slice(0, 10) ?? null,
+    dueDate: ticketDueDate(row),
   };
 }
 

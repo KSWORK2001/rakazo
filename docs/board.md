@@ -18,6 +18,7 @@ Tickets move through **To do**, **In progress**, **In review**, **Blocked**, **D
 **Won't do**. Each has a title, description, owner, priority, due date and comments. A ticket
 past its due date that is not finished shows its date in red.
 
-Assign a ticket to a bot and it starts working on it. Bots can also create, update and comment on
-tickets themselves. Ticket work stays out of your chats, but a bot that needs you still posts a
+Every bot can read the board. A bot can change it (create, update, move, archive and comment on
+tickets) only after you turn on **Edit the board** in that bot's settings; no bot can turn it on for
+itself or another bot. Assign a ticket to such a bot and it starts working on it. Ticket work stays out of your chats, but a bot that needs you still posts a
 card in its chat.

@@ -80,6 +80,8 @@ export const BotSchema = z.object({
   crossSpaceCommunication: z.boolean().optional(),
   dailyCheckIns: z.boolean().optional(),
   fleetManagement: z.boolean().default(true),
+  /** The bot may change the ticket board; every bot reads it. Older servers omit it. */
+  boardWrite: z.boolean().optional(),
   replyMode: ReplyModeSchema.default("chat"),
   disabledBuiltinTools: z.array(z.string()).default([]),
   webhookConfigured: z.boolean(),
@@ -193,6 +195,8 @@ export const UpdateBotInput = z
     crossSpaceCommunication: z.boolean().optional(),
     dailyCheckIns: z.boolean().optional(),
     fleetManagement: z.boolean().optional(),
+    /** Only the owner's settings set this: `update_bot` and bot tools never raise it. */
+    boardWrite: z.boolean().optional(),
     /** Who the bot reports to; null makes it top-level. */
     managerBotId: Id.nullable().optional(),
     replyMode: ReplyModeSchema.optional(),

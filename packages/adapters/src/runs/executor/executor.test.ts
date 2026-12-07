@@ -5023,9 +5023,11 @@ describe("ticket board tool capability", () => {
     }
   });
   it("offers ticket tools and keeps ticket work out of chat tools", () => {
-    const names = selectBuiltinToolsForRun({ ...options, ticketBoardEnabled: true }).map(
-      (tool) => tool.name,
-    );
+    const names = selectBuiltinToolsForRun({
+      ...options,
+      ticketBoardEnabled: true,
+      boardWrite: true,
+    }).map((tool) => tool.name);
     expect(names.filter((name) => name === "board_tickets" || name.startsWith("ticket_"))).toEqual(
       ticketNames,
     );

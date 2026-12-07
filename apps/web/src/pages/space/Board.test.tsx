@@ -353,6 +353,40 @@ function liveStream() {
   };
 }
 
+it("clears a ticket's due date with null", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  api.bots.list.mockResolvedValue([]);
+  api.tickets.list.mockResolvedValue({
+    tickets: [{ ...ticket("File taxes", "ticket-1"), dueDate: "2027-04-15" }],
+  });
+  api.tickets.comments.mockReset().mockResolvedValue([]);
+  api.tickets.update.mockReset().mockResolvedValue({});
+  const page = await renderBoard();
+  try {
+    expect(page.container.querySelector("time")?.getAttribute("dateTime")).toBe("2027-04-15");
+    await act(async () =>
+      (
+        page.container.querySelector('[data-testid="board-card-ticket-1"]') as HTMLButtonElement
+      ).click(),
+    );
+    await settle();
+    const due = page.container.querySelector<HTMLInputElement>('input[type="date"]')!;
+    expect(due.value).toBe("2027-04-15");
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(due, "");
+      due.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () =>
+      page.container
+        .querySelector("form")!
+        .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })),
+    );
+    expect(api.tickets.update).toHaveBeenCalledWith({ id: "ticket-1", dueDate: null });
+  } finally {
+    await page.cleanup();
+  }
+});
+
 it("saves only edits and refreshes comments for the open ticket", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   api.bots.list.mockResolvedValue([bot("bot-1", "Helper"), bot("bot-2", "Other")]);

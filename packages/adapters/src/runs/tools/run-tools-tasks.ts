@@ -1,4 +1,4 @@
-import { redactSecrets, textEditsGiven } from "@rakazo/core";
+import { argumentGiven, redactSecrets, textEditsGiven } from "@rakazo/core";
 import type { FleetCardSummary } from "../../approvals/approval-ask.js";
 import { approvalDetailLength, MAX_APPROVAL_SUMMARY_LENGTH } from "../../approvals/approval-ask.js";
 import {
@@ -72,6 +72,13 @@ export async function scheduleCreateRefusal(
       ...scheduleCreateFields(args),
     }));
   return error ? { error } : undefined;
+}
+
+/** Serializers send unused fields as null or "", so only "none" clears a ticket field. */
+function noneClears(value: unknown): string | null | undefined {
+  if (!argumentGiven(value)) return undefined;
+  const text = String(value).trim();
+  return text === "none" ? null : text;
 }
 
 /** The task catalog, scratchpad, ticket board, schedules and skills. */
@@ -177,8 +184,8 @@ export const taskTools: ToolHandlers = {
         title: String(args.title ?? ""),
         description: args.description !== undefined ? String(args.description) : undefined,
         priority: args.priority !== undefined ? String(args.priority) : undefined,
-        dueDate: args.dueDate ? String(args.dueDate) : undefined,
-        ownerBotId: args.ownerBotId !== undefined ? String(args.ownerBotId) : undefined,
+        dueDate: noneClears(args.dueDate) ?? undefined,
+        ownerBotId: noneClears(args.ownerBotId),
       }),
     );
   },
@@ -196,8 +203,8 @@ export const taskTools: ToolHandlers = {
         priority: args.priority !== undefined ? String(args.priority) : undefined,
         status: args.status !== undefined ? String(args.status) : undefined,
         archived: typeof args.archived === "boolean" ? args.archived : undefined,
-        dueDate: args.dueDate !== undefined ? String(args.dueDate) || null : undefined,
-        ownerBotId: args.ownerBotId !== undefined ? String(args.ownerBotId) : undefined,
+        dueDate: noneClears(args.dueDate),
+        ownerBotId: noneClears(args.ownerBotId),
       }),
     );
   },

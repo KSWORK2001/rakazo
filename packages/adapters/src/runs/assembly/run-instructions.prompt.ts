@@ -278,6 +278,18 @@ function spawnBotClause(disabled?: ReadonlySet<string>): string | undefined {
   return `spawn_bot creates a lasting regular bot (own chat, computer, memory) that appears in the user's bot list. If the user asked to create a bot, call spawn_bot once and stop.${demo}`;
 }
 
+/** What the ticket board is and how to use it, naming only the board tools the run was offered. */
+function boardClause(offered: readonly string[] | undefined): string | undefined {
+  const names = new Set(offered);
+  if (!names.has("board_tickets")) return undefined;
+  return [
+    "The space has a Kanban ticket board of tasks, deadlines and targets: each ticket has a status column, a priority and an optional due date. Read it with board_tickets and ticket_get (load them with find_tool).",
+    names.has("ticket_update")
+      ? "Add tickets with ticket_create; edit them, move them to another status, or archive them (the way to delete) with ticket_update; note progress with ticket_comment."
+      : "You cannot change it; only the owner can allow that, in your settings.",
+  ].join(" ");
+}
+
 /** The fleet rules, naming only the tools the run was offered; none without a write tool. */
 function fleetClause(
   offered: readonly string[] | undefined,
@@ -444,6 +456,8 @@ export function userTurnInstructions(parts: {
   disabledBuiltinTools?: ReadonlySet<string>;
   /** The fleet tools the run was offered (see offeredFleetTools). */
   offeredFleetTools?: readonly string[];
+  /** The ticket board tools the run was offered (see offeredBoardTools). */
+  offeredBoardTools?: readonly string[];
   /** The run can set its own follow-ups (see followUpsOffered). */
   followUpsOffered?: boolean;
   /** Whether this turn may start a background helper (only in the bot's own app chat). */
@@ -490,6 +504,7 @@ export function userTurnInstructions(parts: {
       "archive_bot",
       "archive_bot safely archives a bot in this space, yourself included. Use it when the user asks to remove a bot, or when another bot is finished and unused. Its reports then report to its manager. The user can restore it or permanently delete it later. confirm_name must exactly match its name.",
     ),
+    boardClause(parts.offeredBoardTools),
     fleetClause(
       parts.offeredFleetTools,
       Boolean(parts.backgroundHelpersAllowed) &&
