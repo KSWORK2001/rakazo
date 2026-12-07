@@ -291,7 +291,10 @@ async function startDockerDesktop() {
     if (dockerRunning()) return true;
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
-  return false;
+  // Falling back here would switch to a local Postgres that holds different data.
+  throw new Error(
+    "Docker Desktop did not start within 60 seconds. Start it, then run pnpm dev again.",
+  );
 }
 
 async function startManagedPostgres() {
