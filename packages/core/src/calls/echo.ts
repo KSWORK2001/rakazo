@@ -1,7 +1,10 @@
 import { speechWords } from "./speech-words.js";
 
-/** A heard line longer than this is a real turn, however much it overlaps the reply. */
-const MAX_ECHO_WORDS = 12;
+/**
+ * Only a heard line's latest words are compared: a recognizer left open over a long reply
+ * keeps adding the echo to one line, and only the caller's own words end it differently.
+ */
+const ECHO_WINDOW_WORDS = 12;
 /** Fewer matched words than this is coincidence, not the speaker leaking into the mic. */
 const MIN_ECHO_WORDS = 3;
 const ECHO_MATCH_RATIO = 0.6;
@@ -32,18 +35,19 @@ function words(text: string): string[] {
  * `threshold` is the share of heard words that must match; lower it while audio is
  * still playing, when far more of what the mic picks up is the speaker.
  *
- * ponytail: in-order word overlap, no acoustics. It can still drop a short genuine
- * turn that quotes the reply back; move to an energy/echo-cancellation signal from
- * the audio graph if that shows up in practice.
+ * ponytail: in-order word overlap, no acoustics. It can still drop a genuine turn
+ * whose latest words repeat the reply in order; move to an energy/echo-cancellation
+ * signal from the audio graph if that shows up in practice.
  */
 export function isEchoOfSpeech(
   heard: string,
   spoken: string,
   threshold = ECHO_MATCH_RATIO,
 ): boolean {
-  const heardWords = words(heard);
+  const allHeard = words(heard);
+  const heardWords = allHeard.slice(-ECHO_WINDOW_WORDS);
   const spokenWords = words(spoken);
-  if (heardWords.length > MAX_ECHO_WORDS || !spokenWords.length) return false;
+  if (!spokenWords.length) return false;
   if (heardWords.length === 2) {
     return spokenWords.some(
       (word, i) => word === heardWords[0] && spokenWords[i + 1] === heardWords[1],
@@ -51,12 +55,16 @@ export function isEchoOfSpeech(
   }
   let cursor = 0;
   let matched = 0;
-  for (const word of heardWords) {
+  let lastMatch = -1;
+  for (const [index, word] of heardWords.entries()) {
     const at = spokenWords.indexOf(word, cursor);
     if (at === -1) continue;
     matched += 1;
+    lastMatch = index;
     cursor = at + 1;
   }
+  // A long echo the caller then talks over ends in their words, however few.
+  if (allHeard.length > ECHO_WINDOW_WORDS && heardWords.length - 1 - lastMatch >= 2) return false;
   if (matched < MIN_ECHO_WORDS) return false;
   return matched / heardWords.length >= threshold;
 }
