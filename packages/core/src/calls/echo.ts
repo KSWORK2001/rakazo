@@ -1,7 +1,10 @@
 import { speechWords } from "./speech-words.js";
 
-/** A heard line longer than this is a real turn, however much it overlaps the reply. */
-const MAX_ECHO_WORDS = 12;
+/**
+ * Only a heard line's latest words are compared: a recognizer left open over a long reply
+ * keeps adding the echo to one line, and only the caller's own words end it differently.
+ */
+const ECHO_WINDOW_WORDS = 12;
 /** Fewer matched words than this is coincidence, not the speaker leaking into the mic. */
 const MIN_ECHO_WORDS = 3;
 const ECHO_MATCH_RATIO = 0.6;
@@ -41,9 +44,9 @@ export function isEchoOfSpeech(
   spoken: string,
   threshold = ECHO_MATCH_RATIO,
 ): boolean {
-  const heardWords = words(heard);
+  const heardWords = words(heard).slice(-ECHO_WINDOW_WORDS);
   const spokenWords = words(spoken);
-  if (heardWords.length > MAX_ECHO_WORDS || !spokenWords.length) return false;
+  if (!spokenWords.length) return false;
   if (heardWords.length === 2) {
     return spokenWords.some(
       (word, i) => word === heardWords[0] && spokenWords[i + 1] === heardWords[1],
