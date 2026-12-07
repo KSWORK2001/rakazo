@@ -178,7 +178,8 @@ export function startCall(call: {
   prepareCallAudio();
   callId = call.answered?.callId ?? newClientId();
   transcribe = call.transcribe;
-  autoLanguage = call.autoLanguage ?? callAutoLanguage.get();
+  // Detecting the language needs a transcribing voice; without one the browser listens instead.
+  autoLanguage = (call.autoLanguage ?? callAutoLanguage.get()) && call.transcribe !== false;
   spokenMemory.clear();
   replySpeech.clear();
   streamRunId = null;
