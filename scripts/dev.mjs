@@ -9,7 +9,8 @@
 // The database is `.env`'s DATABASE_URL when it is set: it must accept a
 // connection, or startup fails rather than falling back to a different one.
 // With no DATABASE_URL, a local Postgres container (`rakazo-dev-postgres`) is
-// started and reused by every checkout. Without Docker, a Postgres cluster run
+// started and reused by every checkout, launching Docker Desktop on macOS when it is
+// installed but not running. Without Docker, a Postgres cluster run
 // with locally installed Postgres (on PATH or from Homebrew) takes its place,
 // kept in the user's data directory and likewise shared by every checkout.
 // Setting WEB_PORT or API_PORT, in the shell or `.env`, turns off port selection. A relative
@@ -277,8 +278,24 @@ async function startLocalPostgres() {
   return connection;
 }
 
+/** Launches Docker Desktop when it is installed but not running, so the shared container is used. */
+async function startDockerDesktop() {
+  if (process.platform !== "darwin") return false;
+  try {
+    run("open", ["-ga", "Docker"]);
+  } catch {
+    return false;
+  }
+  log("Starting Docker Desktop");
+  for (let attempt = 0; attempt < 120; attempt += 1) {
+    if (dockerRunning()) return true;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+  return false;
+}
+
 async function startManagedPostgres() {
-  if (!dockerRunning()) return startLocalPostgres();
+  if (!dockerRunning() && !(await startDockerDesktop())) return startLocalPostgres();
   const state = (() => {
     try {
       return run("docker", ["inspect", "--format", "{{.State.Running}}", MANAGED.container]);
