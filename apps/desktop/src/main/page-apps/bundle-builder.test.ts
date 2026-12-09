@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { helperInfo, pageAppInfo } from "./bundle-builder.js";
 
 describe("pageAppInfo", () => {
-  it("gives the app its own name, identity and icon, and drops Tango's links and asset icon", () => {
+  it("gives the app its own name, identity and icon, and drops Rakazo's links and asset icon", () => {
     const info = pageAppInfo(
       {
         CFBundleExecutable: "Tango",

@@ -8,7 +8,7 @@ const publishedSlugs = [
 ].map((match) => match[1]);
 const CHANGELOG_URL = "https://rakazo.com/changelog.md";
 
-describe("Tango skill", () => {
+describe("Rakazo skill", () => {
   it("links only to published docs pages", () => {
     const skill = BUILTIN_AGENT_SKILLS.find((s) => s.name === "Tango")!;
     const urls = [...skill.content.matchAll(/https?:\/\/\S+/g)].map((match) => match[0]);

@@ -685,7 +685,7 @@ export async function approvedPluginEntries(
     const name = pluginSlug(row.name);
     return [
       {
-        id: `${PLUGIN_REGISTRY}:${source}`,
+        id: `Rakazo:${source}`,
         name,
         displayName: row.name,
         description: row.description,

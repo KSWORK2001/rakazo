@@ -589,7 +589,7 @@ test("imports every Bot in a Grok Bot export at once", async ({ page }) => {
   expect(routines.every((routine) => !routine.active)).toBe(true);
 });
 
-test("imports bots from their Tango exports", async ({ page, browser }, testInfo) => {
+test("imports bots from their Rakazo exports", async ({ page, browser }, testInfo) => {
   const stamp = Date.now();
   // Bots set up and exported in another account, as a bot's Export saves them.
   const elsewhere = await browser.newContext();

@@ -935,7 +935,7 @@ const TESTIMONIALS: HomeCopy["testimonials"]["items"] = [
   },
   {
     quote:
-      "Hermes is good but more complicated setup. Tango has better multi agent workflow and simpler to setup",
+      "Hermes is good but more complicated setup. Rakazo has better multi agent workflow and simpler to setup",
     attribution: "@notabot_92732",
   },
   {

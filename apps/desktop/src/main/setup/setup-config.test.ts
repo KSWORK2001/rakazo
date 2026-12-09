@@ -190,7 +190,7 @@ describe("saved setup", () => {
     });
   });
 
-  it("saves Tango Cloud as an existing server under the exact origin setup matches", () => {
+  it("saves Rakazo Cloud as an existing server under the exact origin setup matches", () => {
     // The setup window recognizes a saved Cloud choice by comparing against this constant.
     expect(normalizeServerUrl(RAKAZO_CLOUD_URL)).toBe(RAKAZO_CLOUD_URL);
     expect(parseSetupInput({ mode: "existing", serverUrl: RAKAZO_CLOUD_URL })).toEqual({
@@ -217,7 +217,7 @@ describe("server request headers", () => {
     ).toEqual({ mode: "existing", serverUrl: "https://rakazo.example.com" });
   });
 
-  it("refuses headers Tango owns and headers for a new local instance", () => {
+  it("refuses headers Rakazo owns and headers for a new local instance", () => {
     expect(parseSetupInput({ ...setup, headers: { Cookie: "a=b" } })).toBeNull();
     expect(parseSetupInput({ ...setup, headers: "x: y" })).toBeNull();
     expect(
@@ -239,7 +239,7 @@ describe("server request headers", () => {
 describe("startup target", () => {
   const saved = { mode: "existing", serverUrl: "https://rakazo.example.com" } as const;
 
-  it("opens Tango Cloud on a first launch", () => {
+  it("opens Rakazo Cloud on a first launch", () => {
     expect(resolveStartupTarget({})).toEqual({
       kind: "app",
       url: RAKAZO_CLOUD_URL,
@@ -323,7 +323,7 @@ describe("remote-content isolation", () => {
   });
 });
 
-describe("Tango health response", () => {
+describe("Rakazo health response", () => {
   it("requires the public RPC health contract", () => {
     expect(isRakazoHealth({ json: { ok: true, version: "0.1.0" } })).toBe(true);
     expect(isRakazoHealth({ json: { ok: true } })).toBe(false);

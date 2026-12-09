@@ -212,7 +212,7 @@ describe("MCP transport seam", () => {
     await session.close();
   });
 
-  it("launches only package bins that Tango installed", async () => {
+  it("launches only package bins that Rakazo installed", async () => {
     const session = new McpSession();
     await expect(
       session.connectStdio({

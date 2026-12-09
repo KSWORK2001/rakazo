@@ -111,7 +111,7 @@ function launch(extraEnv: Record<string, string> = {}) {
   });
 }
 
-test("setup offers Tango Cloud first, with local and existing instances", async () => {
+test("setup offers Rakazo Cloud first, with local and existing instances", async () => {
   app = await launch();
   if (process.env.RAKAZO_E2E_EXECUTABLE) {
     expect(await app.evaluate(({ app }) => app.isPackaged)).toBe(true);
@@ -204,7 +204,7 @@ test("setup lays out right to left in Hebrew", async () => {
   });
 });
 
-test("Tango Cloud saves the hosted address and is reselected when saved", async () => {
+test("Rakazo Cloud saves the hosted address and is reselected when saved", async () => {
   app = await launch();
   const setup = await app.firstWindow();
   await expect(setup.getByRole("radio", { name: /Tango Cloud/ })).toBeChecked();
@@ -556,7 +556,7 @@ test("a malformed address is rejected before anything is written", async () => {
   }).toPass();
 });
 
-test("a generic web page is not accepted as a Tango server", async () => {
+test("a generic web page is not accepted as a Rakazo server", async () => {
   const plain = createServer((_request, response) => {
     response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
     response.end("<!doctype html><p>not Tango</p>");

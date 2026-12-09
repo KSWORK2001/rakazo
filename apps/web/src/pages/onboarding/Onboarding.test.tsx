@@ -182,7 +182,7 @@ it("recovers a failed discovery and searches a long custom endpoint list during 
   expect(document.querySelector('[aria-label="Models from server"]')?.textContent).toBe("found-10");
 });
 
-it("offers the plans when Tango credits are chosen with no credits on the account", async () => {
+it("offers the plans when Rakazo credits are chosen with no credits on the account", async () => {
   const assign = vi.fn();
   vi.stubGlobal("location", { ...window.location, assign });
   const root = mountRoot();

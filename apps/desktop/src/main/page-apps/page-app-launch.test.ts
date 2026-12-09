@@ -8,7 +8,7 @@ describe("launchedPageAppId", () => {
     expect(launchedPageAppId(argv, "linux")).toBe("app_1-B");
   });
 
-  it("starts Tango itself on macOS and for an id that is not plain", () => {
+  it("starts Rakazo itself on macOS and for an id that is not plain", () => {
     expect(launchedPageAppId(["Tango", "--page-app=app1"], "darwin")).toBeNull();
     expect(launchedPageAppId(["rakazo", "--page-app=../app1"], "linux")).toBeNull();
     expect(launchedPageAppId(["rakazo", "--page-app="], "linux")).toBeNull();
@@ -17,7 +17,7 @@ describe("launchedPageAppId", () => {
 });
 
 describe("launcherExecutable", () => {
-  it("runs the AppImage when there is one, otherwise Tango's own executable", () => {
+  it("runs the AppImage when there is one, otherwise Rakazo's own executable", () => {
     expect(launcherExecutable({ APPIMAGE: "/home/a/Tango.AppImage" }, "/tmp/.mount/rakazo")).toBe(
       "/home/a/Tango.AppImage",
     );

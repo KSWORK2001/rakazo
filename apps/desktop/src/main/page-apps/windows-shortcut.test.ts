@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { pageAppShortcut, windowsFileName } from "./windows-shortcut.js";
 
 describe("pageAppShortcut", () => {
-  it("starts Tango as the app under the app's own identity and icon", () => {
+  it("starts Rakazo as the app under the app's own identity and icon", () => {
     expect(
       pageAppShortcut({
         executable: "C:\\Programs\\rakazo\\Tango.exe",

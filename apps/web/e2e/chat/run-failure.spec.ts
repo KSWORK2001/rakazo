@@ -198,7 +198,7 @@ test("a retryable failure offers Try again on the original message", async ({ pa
   await expect(page.getByTestId("message-user-bubble").filter({ hasText: prompt })).toHaveCount(1);
 });
 
-test("a model server Tango cannot reach says so, with what the check found", async ({
+test("a model server Rakazo cannot reach says so, with what the check found", async ({
   page,
 }, testInfo) => {
   await signup(page, `run-unreachable-${Date.now()}@rakazo.test`, "password12", "Run Unreachable");

@@ -568,10 +568,19 @@ describe("normalizeRunError", () => {
       });
     });
 
-    it("keeps the advice when Tango credits run out", () => {
+    it("keeps the advice when Rakazo credits run out", () => {
       expect(normalizeRunError(MODEL_CREDITS_EXHAUSTED_ERROR)).toEqual({
         summary: MODEL_CREDITS_EXHAUSTED_ERROR,
         details: MODEL_CREDITS_EXHAUSTED_ERROR,
+        recovery: "connection",
+      });
+    });
+
+    it("keeps the advice on a run saved before the product was renamed", () => {
+      const saved = "Connect your own API key in Models or choose Rakazo credits in Billing.";
+      expect(normalizeRunError(saved)).toEqual({
+        summary: saved,
+        details: saved,
         recovery: "connection",
       });
     });

@@ -88,7 +88,7 @@ test("hosted compatible providers appear in onboarding and require a key", async
   await expect(continueButton).toBeDisabled();
 });
 
-test("Tango credits are chosen like a provider, with nothing else to fill in", async ({
+test("Rakazo credits are chosen like a provider, with nothing else to fill in", async ({
   page,
 }, testInfo) => {
   await page.route("**/rpc/me", async (route) => {

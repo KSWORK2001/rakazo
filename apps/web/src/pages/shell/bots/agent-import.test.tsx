@@ -665,7 +665,7 @@ describe("choosing Grok Bot files", () => {
   });
 });
 
-describe("choosing a Tango bot's export", () => {
+describe("choosing a Rakazo bot's export", () => {
   const exported = JSON.stringify({
     version: 1,
     exportedAt: "2026-11-20T09:00:00.000Z",
