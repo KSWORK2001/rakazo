@@ -1,9 +1,9 @@
 {
   "name": "@rakazo/desktop",
-  "productName": "Rakazo",
+  "productName": "Tango",
   "version": "0.20.0",
   "author": {
-    "name": "Rakazo"
+    "name": "Tango"
   },
   "license": "Apache-2.0",
   "type": "module",
@@ -41,7 +41,7 @@
     "appId": "dev.rakazo.desktop",
     "protocols": [
       {
-        "name": "Rakazo",
+        "name": "Tango",
         "schemes": [
           "rakazo"
         ]
@@ -84,8 +84,8 @@
       "entitlements": "assets/entitlements.mac.plist",
       "entitlementsInherit": "assets/entitlements.mac.plist",
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "Rakazo uses the microphone for dictation and voice calls with your bots.",
-        "NSSpeechRecognitionUsageDescription": "Rakazo turns what you say into text for dictation and voice calls with your bots."
+        "NSMicrophoneUsageDescription": "Tango uses the microphone for dictation and voice calls with your bots.",
+        "NSSpeechRecognitionUsageDescription": "Tango turns what you say into text for dictation and voice calls with your bots."
       },
       "extraResources": [
         {
@@ -156,7 +156,7 @@
         "confinement": "strict",
         "grade": "stable",
         "summary": "Your team of AI bots",
-        "description": "Rakazo gives you AI bots that each do a job for you. Use the model you choose, or connect to your own server.",
+        "description": "Tango gives you AI bots that each do a job for you. Use the model you choose, or connect to your own server.",
         "plugs": [
           "home",
           "network",

@@ -1043,8 +1043,8 @@ msgid "A sandbox limits access to your computer for added security. Using {hostL
 msgstr "Sandbox membatasi akses ke komputer Anda demi keamanan tambahan. Menggunakan {hostLabel} memungkinkan bot bekerja dengan file dan alat lokal Anda."
 
 #: apps/mobile/app/paywall.tsx
-msgid "A subscription is required to use Rakazo."
-msgstr "Langganan diperlukan untuk menggunakan Rakazo."
+msgid "A subscription is required to use Tango."
+msgstr "Langganan diperlukan untuk menggunakan Tango."
 
 #: apps/mobile/lib/bots/bot-template-copy.ts
 #: apps/web/src/components/bot-templates/bot-template-copy.ts
@@ -1598,8 +1598,8 @@ msgid "Allow once"
 msgstr "Izinkan sekali"
 
 #: apps/web/src/lib/calls/dictation.ts
-msgid "Allow Rakazo to use Speech Recognition and the microphone in System Settings."
-msgstr "Izinkan Rakazo menggunakan Pengenalan Suara dan mikrofon di Pengaturan Sistem."
+msgid "Allow Tango to use Speech Recognition and the microphone in System Settings."
+msgstr "Izinkan Tango menggunakan Pengenalan Suara dan mikrofon di Pengaturan Sistem."
 
 #: apps/mobile/lib/calls/call-session.ts
 #: apps/mobile/lib/composer/composer-dictation.ts
@@ -3007,12 +3007,12 @@ msgstr "Pilih folder"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 #: apps/web/src/components/billing/SubscriptionGate.tsx
-msgid "Choose how to use Rakazo"
-msgstr "Pilih cara menggunakan Rakazo"
+msgid "Choose how to use Tango"
+msgstr "Pilih cara menggunakan Tango"
 
 #: apps/mobile/lib/api/client-update.ts
-msgid "Choose where you installed Rakazo."
-msgstr "Pilih lokasi tempat Anda menginstal Rakazo."
+msgid "Choose where you installed Tango."
+msgstr "Pilih lokasi tempat Anda menginstal Tango."
 
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 msgid "Choose your {home} folder, or a backup of it."
@@ -3538,8 +3538,8 @@ msgstr "Hubungkan AI Anda"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
-msgid "Connect your own API key in Models or choose Rakazo credits in Billing."
-msgstr "Hubungkan kunci API Anda sendiri di Model atau pilih kredit Rakazo di Penagihan."
+msgid "Connect your own API key in Models or choose Tango credits in Billing."
+msgstr "Hubungkan kunci API Anda sendiri di Model atau pilih kredit Tango di Penagihan."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
@@ -6230,8 +6230,8 @@ msgid "Ends {day}"
 msgstr "Berakhir {day}"
 
 #: apps/web/src/pages/shell/composer/github-star-prompt.tsx
-msgid "Enjoying Rakazo?"
-msgstr "Menikmati Rakazo?"
+msgid "Enjoying Tango?"
+msgstr "Menikmati Tango?"
 
 #: packages/i18n/src/user-error.ts
 msgid "Enter a password"
@@ -7107,8 +7107,8 @@ msgstr "Cara upgrade"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/web/src/components/account/SignupSurvey.tsx
-msgid "How will you use Rakazo?"
-msgstr "Bagaimana Anda akan menggunakan Rakazo?"
+msgid "How will you use Tango?"
+msgstr "Bagaimana Anda akan menggunakan Tango?"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 msgid "http://127.0.0.1:8000/v1"
@@ -7254,8 +7254,8 @@ msgid "In use"
 msgstr "Sedang digunakan"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
-msgid "In your browser, sign in and paste this code when asked. Then return to Rakazo."
-msgstr "Di browser Anda, masuk lalu tempel kode ini saat diminta. Kemudian kembali ke Rakazo."
+msgid "In your browser, sign in and paste this code when asked. Then return to Tango."
+msgstr "Di browser Anda, masuk lalu tempel kode ini saat diminta. Kemudian kembali ke Tango."
 
 #: apps/web/src/pages/settings/BillingSettingsPanel.tsx
 msgid "Inactive"
@@ -9181,8 +9181,8 @@ msgid "Not in {organizationName}. They'll only see this Space."
 msgstr "Tidak ada di {organizationName}. Mereka hanya akan melihat Ruang ini."
 
 #: apps/web/src/pages/shell/bots/import-status.ts
-msgid "Not in Rakazo's catalog"
-msgstr "Tidak ada di katalog Rakazo"
+msgid "Not in Tango's catalog"
+msgstr "Tidak ada di katalog Tango"
 
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
@@ -9210,8 +9210,8 @@ msgid "Not on an HTTPS site"
 msgstr "Bukan di situs HTTPS"
 
 #: apps/web/src/pages/plugins/source-form.tsx
-msgid "Not reviewed by Rakazo. Only add it if you trust this address."
-msgstr "Tidak ditinjau oleh Rakazo. Hanya tambahkan jika Anda memercayai alamat ini."
+msgid "Not reviewed by Tango. Only add it if you trust this address."
+msgstr "Tidak ditinjau oleh Tango. Hanya tambahkan jika Anda memercayai alamat ini."
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -9236,12 +9236,12 @@ msgstr "Tidak terkirim. Ketuk untuk coba lagi"
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 #: apps/web/src/pages/shell/bots/import-status.ts
-msgid "Not supported in Rakazo"
-msgstr "Tidak didukung di Rakazo"
+msgid "Not supported in Tango"
+msgstr "Tidak didukung di Tango"
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
-msgid "Not used by Rakazo"
-msgstr "Tidak digunakan oleh Rakazo"
+msgid "Not used by Tango"
+msgstr "Tidak digunakan oleh Tango"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
@@ -9528,8 +9528,8 @@ msgstr "Buka foto {0} dari {1}"
 #: apps/web/src/pages/auth/JoinOrganization.tsx
 #: apps/web/src/pages/auth/Redeem.tsx
 #: apps/web/src/pages/SharedPage.tsx
-msgid "Open Rakazo"
-msgstr "Buka Rakazo"
+msgid "Open Tango"
+msgstr "Buka Tango"
 
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "Open settings"
@@ -10325,27 +10325,27 @@ msgstr "Kutipan"
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-msgid "Rakazo"
-msgstr "Rakazo"
+msgid "Tango"
+msgstr "Tango"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/mobile/components/models/model-role-settings.tsx
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 #: apps/web/src/pages/onboarding/use-onboarding-model.ts
-msgid "Rakazo credits"
-msgstr "Kredit Rakazo"
+msgid "Tango credits"
+msgstr "Kredit Tango"
 
 #: apps/mobile/lib/billing/self-hosted-support.ts
-msgid "Rakazo is free to self-host. If you'd like to support it, subscribers can email support@rakazo.com for help."
-msgstr "Rakazo gratis untuk di-host sendiri. Jika Anda ingin mendukungnya, pelanggan dapat mengirim email ke support@rakazo.com untuk bantuan."
+msgid "Tango is free to self-host. If you'd like to support it, subscribers can email support@rakazo.com for help."
+msgstr "Tango gratis untuk di-host sendiri. Jika Anda ingin mendukungnya, pelanggan dapat mengirim email ke support@rakazo.com untuk bantuan."
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
-msgid "rakazo-shared and IDs starting with bot- are reserved for Rakazo."
-msgstr "rakazo-shared dan ID yang diawali bot- dicadangkan untuk Rakazo."
+msgid "rakazo-shared and IDs starting with bot- are reserved for Tango."
+msgstr "rakazo-shared dan ID yang diawali bot- dicadangkan untuk Tango."
 
 #: apps/mobile/app/(settings)/account.tsx
-msgid "Rate Rakazo"
-msgstr "Beri nilai Rakazo"
+msgid "Rate Tango"
+msgstr "Beri nilai Tango"
 
 #. placeholder {0}: number.format(rating)
 #: apps/mobile/components/thread/products-block.tsx
@@ -10418,8 +10418,8 @@ msgid "Recall from banks"
 msgstr "Ingat dari bank"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
-msgid "Recall from this peer; save to Rakazo’s own peers."
-msgstr "Ingat dari rekan ini; simpan ke rekan Rakazo sendiri."
+msgid "Recall from this peer; save to Tango’s own peers."
+msgstr "Ingat dari rekan ini; simpan ke rekan Tango sendiri."
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Recall only"
@@ -11187,8 +11187,8 @@ msgstr "Kembali ke kotak masuk"
 
 #: apps/web/src/pages/integrations/ConnectionCallback.tsx
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
-msgid "Return to Rakazo"
-msgstr "Kembali ke Rakazo"
+msgid "Return to Tango"
+msgstr "Kembali ke Tango"
 
 #. placeholder {0}: bot.name
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
@@ -11906,8 +11906,8 @@ msgid "Set"
 msgstr "Atur"
 
 #: apps/web/src/pages/auth/Auth.tsx
-msgid "Set up Rakazo"
-msgstr "Siapkan Rakazo"
+msgid "Set up Tango"
+msgstr "Siapkan Tango"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/components/calls/CallCard.tsx
@@ -12209,8 +12209,8 @@ msgstr "Masuk ke {0} lagi"
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/Auth.tsx
-msgid "Sign in to Rakazo"
-msgstr "Masuk ke Rakazo"
+msgid "Sign in to Tango"
+msgstr "Masuk ke Tango"
 
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 msgid "Sign in to the desktop app on a computer to let your bots use it."
@@ -12240,8 +12240,8 @@ msgid "Sign up"
 msgstr "Daftar"
 
 #: apps/mobile/app/sign-in.tsx
-msgid "Sign up for Rakazo"
-msgstr "Daftar ke Rakazo"
+msgid "Sign up for Tango"
+msgstr "Daftar ke Tango"
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Sign-in button label"
@@ -12632,8 +12632,8 @@ msgid "Start the connection from your MCP client."
 msgstr "Mulai koneksi dari klien MCP Anda."
 
 #: apps/mobile/app/paywall.tsx
-msgid "Start using Rakazo"
-msgstr "Mulai gunakan Rakazo"
+msgid "Start using Tango"
+msgstr "Mulai gunakan Tango"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -12808,8 +12808,8 @@ msgstr "Dukung seharga $25 / bulan"
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/lib/billing/self-hosted-support.ts
-msgid "Support Rakazo"
-msgstr "Dukung Rakazo"
+msgid "Support Tango"
+msgstr "Dukung Tango"
 
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
@@ -12955,12 +12955,12 @@ msgid "Test connection"
 msgstr "Uji koneksi"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
-msgid "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>."
-msgstr "Terima kasih telah menjadi pengguna awal. Menjalankan Rakazo di cloud membutuhkan biaya nyata, sehingga kini berbayar. Layanan ini tetap gratis jika Anda <0>self-host</0>."
+msgid "Thanks for being an early user. Running Tango in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>."
+msgstr "Terima kasih telah menjadi pengguna awal. Menjalankan Tango di cloud membutuhkan biaya nyata, sehingga kini berbayar. Layanan ini tetap gratis jika Anda <0>self-host</0>."
 
 #: apps/mobile/app/paywall.tsx
-msgid "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you self-host."
-msgstr "Terima kasih telah menjadi pengguna awal. Menjalankan Rakazo di cloud membutuhkan biaya nyata, sehingga kini berbayar. Layanan ini tetap gratis jika Anda self-host."
+msgid "Thanks for being an early user. Running Tango in the cloud has real costs, so it's now paid. It's still free if you self-host."
+msgstr "Terima kasih telah menjadi pengguna awal. Menjalankan Tango di cloud membutuhkan biaya nyata, sehingga kini berbayar. Layanan ini tetap gratis jika Anda self-host."
 
 #: apps/mobile/components/bots/bot-email.tsx
 #: apps/web/src/components/BotEmailAddressField.tsx
@@ -12972,16 +12972,16 @@ msgid "That doesn’t look like a URL"
 msgstr "Itu tidak terlihat seperti URL"
 
 #: apps/web/src/lib/bots/agent-import-errors.ts
-msgid "That isn't a bot export from Rakazo."
-msgstr "Itu bukan ekspor bot dari Rakazo."
+msgid "That isn't a bot export from Tango."
+msgstr "Itu bukan ekspor bot dari Tango."
 
 #: apps/web/src/lib/bots/agent-import-errors.ts
 msgid "That isn't a Grok Bot export. Paste the Bot's whole reply."
 msgstr "Itu bukan ekspor Bot Grok. Tempel seluruh balasan Bot."
 
 #: apps/mobile/lib/api/endpoint.ts
-msgid "That URL did not look like a Rakazo server"
-msgstr "URL tersebut tidak terlihat seperti server Rakazo"
+msgid "That URL did not look like a Tango server"
+msgstr "URL tersebut tidak terlihat seperti server Tango"
 
 #: apps/mobile/lib/api/endpoint.ts
 msgid "That URL is missing a host"
@@ -13150,8 +13150,8 @@ msgstr "Token masuk kedaluwarsa atau dicabut. Hubungkan kembali penyedia model t
 
 #: apps/mobile/app/meeting-transcript.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
-msgid "The transcript will be removed from Rakazo."
-msgstr "Transkrip akan dihapus dari Rakazo."
+msgid "The transcript will be removed from Tango."
+msgstr "Transkrip akan dihapus dari Tango."
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -13335,8 +13335,8 @@ msgid "This email already has an account. Sign in the way you did before, then l
 msgstr "Email ini sudah memiliki akun. Masuk dengan cara yang sama seperti sebelumnya, lalu tautkan metode masuk ini di pengaturan."
 
 #: apps/web/src/lib/bots/agent-import-errors.ts
-msgid "This export is newer than Rakazo can read. Update Rakazo and try again."
-msgstr "Ekspor ini lebih baru daripada yang dapat dibaca Rakazo. Perbarui Rakazo dan coba lagi."
+msgid "This export is newer than Tango can read. Update Tango and try again."
+msgstr "Ekspor ini lebih baru daripada yang dapat dibaca Tango. Perbarui Tango dan coba lagi."
 
 #: apps/web/src/lib/bots/agent-import-errors.ts
 msgid "This export is too large to import."
@@ -13510,8 +13510,8 @@ msgid "This server did not request browser authorization."
 msgstr "Server ini tidak meminta otorisasi browser."
 
 #: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
-msgid "This server has no events Rakazo can watch"
-msgstr "Server ini tidak memiliki acara yang dapat dipantau Rakazo"
+msgid "This server has no events Tango can watch"
+msgstr "Server ini tidak memiliki acara yang dapat dipantau Tango"
 
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "This server is already connected. Disconnect it first to authorize again."
@@ -13542,8 +13542,8 @@ msgstr "Ruang ini menyimpan brankasnya sendiri. Botnya menyimpan dan menggunakan
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
-msgid "This subscription sign-in is not available in Rakazo yet. Use a deployment credential or choose another provider."
-msgstr "Masuk dengan langganan ini belum tersedia di Rakazo. Gunakan kredensial penerapan atau pilih penyedia lain."
+msgid "This subscription sign-in is not available in Tango yet. Use a deployment credential or choose another provider."
+msgstr "Masuk dengan langganan ini belum tersedia di Tango. Gunakan kredensial penerapan atau pilih penyedia lain."
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 msgid "This template is no longer available."
@@ -14050,8 +14050,8 @@ msgid "Update progress"
 msgstr "Progres pembaruan"
 
 #: apps/web/src/lib/integrations/meeting-calendar-connect.ts
-msgid "Update Rakazo to connect your calendar from the desktop app."
-msgstr "Perbarui Rakazo untuk menghubungkan kalender Anda dari aplikasi desktop."
+msgid "Update Tango to connect your calendar from the desktop app."
+msgstr "Perbarui Tango untuk menghubungkan kalender Anda dari aplikasi desktop."
 
 #: apps/mobile/lib/api/client-update.ts
 #: apps/web/src/lib/platform/client-update.ts
@@ -14231,8 +14231,8 @@ msgstr "Gunakan input terproteksi untuk kata sandi."
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
-msgid "Use Rakazo credits"
-msgstr "Gunakan kredit Rakazo"
+msgid "Use Tango credits"
+msgstr "Gunakan kredit Tango"
 
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Use space default"
@@ -14526,8 +14526,8 @@ msgstr "Selamat datang kembali"
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Welcome to Rakazo"
-msgstr "Selamat datang di Rakazo"
+msgid "Welcome to Tango"
+msgstr "Selamat datang di Tango"
 
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "What about its memories?"
@@ -14539,8 +14539,8 @@ msgstr "Apa yang dapat digunakan ruang ini?"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/web/src/components/account/SignupSurvey.tsx
-msgid "What do you most want Rakazo to help with?"
-msgstr "Dalam hal apa Anda paling ingin dibantu oleh Rakazo?"
+msgid "What do you most want Tango to help with?"
+msgstr "Dalam hal apa Anda paling ingin dibantu oleh Tango?"
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "What do you want me on first?"

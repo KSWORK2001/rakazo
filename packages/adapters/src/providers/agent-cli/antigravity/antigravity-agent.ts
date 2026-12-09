@@ -18,8 +18,8 @@ export const antigravityAgent: AcpAgentDescriptor = {
   command: "agy",
   acceptsImages: true,
   notInstalled:
-    "The Antigravity CLI is not installed on this server. Install it for the user that runs the Rakazo worker.",
-  signIn: `Run \`agy acp --gemini-dir "$HOME/${PROFILE_DIRECTORY}" --login\` as the user that runs the Rakazo worker.`,
+    "The Antigravity CLI is not installed on this server. Install it for the user that runs the Tango worker.",
+  signIn: `Run \`agy acp --gemini-dir "$HOME/${PROFILE_DIRECTORY}" --login\` as the user that runs the Tango worker.`,
   async launch({ env }) {
     const profile = join(homedir(), PROFILE_DIRECTORY);
     try {
@@ -29,7 +29,7 @@ export const antigravityAgent: AcpAgentDescriptor = {
     }
     if (!isPrivateDirectory(await lstat(profile))) {
       throw new Error(
-        `Make ${PROFILE_DIRECTORY} in the Rakazo worker's home a private directory before using Antigravity.`,
+        `Make ${PROFILE_DIRECTORY} in the Tango worker's home a private directory before using Antigravity.`,
       );
     }
     // The CLI advertises HTTP MCP support only with a process per session.
