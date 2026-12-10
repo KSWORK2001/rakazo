@@ -5,8 +5,8 @@ describe("pageAppInfo", () => {
   it("gives the app its own name, identity and icon, and drops Rakazo's links and asset icon", () => {
     const info = pageAppInfo(
       {
-        CFBundleExecutable: "Rakazo",
-        CFBundleName: "Rakazo",
+        CFBundleExecutable: "Tango",
+        CFBundleName: "Tango",
         CFBundleIdentifier: "dev.rakazo.desktop",
         CFBundleIconName: "Icon",
         CFBundleIconFile: "icon.icns",
@@ -34,7 +34,7 @@ describe("helperInfo", () => {
     expect(
       helperInfo(
         {
-          CFBundleExecutable: "Rakazo Helper (GPU)",
+          CFBundleExecutable: "Tango Helper (GPU)",
           CFBundleIdentifier: "dev.rakazo.desktop.helper.GPU",
         },
         "Deal Tracker Helper (GPU)",

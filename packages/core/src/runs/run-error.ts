@@ -43,7 +43,7 @@ export const MODEL_SIGN_IN_EXPIRED_ERROR =
 
 /** A deployment model run while the organization has not chosen Rakazo credits. */
 export const HOSTED_MODEL_CREDITS_REQUIRED_ERROR =
-  "Connect your own API key in Models or choose Rakazo credits in Billing.";
+  "Connect your own API key in Models or choose Tango credits in Billing.";
 
 /** A metered model call the organization's Rakazo credits cannot cover. */
 export const MODEL_CREDITS_EXHAUSTED_ERROR =
@@ -144,6 +144,8 @@ const MODEL_CONNECTION_RUN_ERRORS = new Set([
   MISSING_MODEL_RUN_ERROR,
   MODEL_SIGN_IN_EXPIRED_ERROR,
   HOSTED_MODEL_CREDITS_REQUIRED_ERROR,
+  // compat-shim(after v0.20.0): runs saved before the rename carry the old product name.
+  "Connect your own API key in Models or choose Rakazo credits in Billing.",
   MODEL_CREDITS_EXHAUSTED_ERROR,
   MODEL_UNPRICED_FOR_CREDITS_ERROR,
 ]);

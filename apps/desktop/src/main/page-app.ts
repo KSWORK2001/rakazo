@@ -154,7 +154,7 @@ async function start() {
         openInRakazo: () => {
           if (botId === null) return;
           const link = `rakazo://app/${encodeURIComponent(botId)}?page=${encodeURIComponent(pageId)}`;
-          void bestEffort("open page in Rakazo", shell.openExternal(link));
+          void bestEffort("open page in Tango", shell.openExternal(link));
         },
         reload: () => controller.refresh(true),
         uninstall: () => void uninstall(),

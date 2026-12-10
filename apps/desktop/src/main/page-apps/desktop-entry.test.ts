@@ -7,7 +7,7 @@ describe("desktopEntry", () => {
       desktopEntry({
         appId: "app1",
         name: "Deal Tracker",
-        executable: "/home/a/Apps/Rakazo.AppImage",
+        executable: "/home/a/Apps/Tango.AppImage",
         icon: "/home/a/.config/Rakazo Apps/app1/icon.png",
       }),
     ).toBe(
@@ -16,7 +16,7 @@ describe("desktopEntry", () => {
         "Type=Application",
         "Version=1.5",
         "Name=Deal Tracker",
-        'Exec="/home/a/Apps/Rakazo.AppImage" "--page-app=app1"',
+        'Exec="/home/a/Apps/Tango.AppImage" "--page-app=app1"',
         "Icon=/home/a/.config/Rakazo Apps/app1/icon.png",
         "StartupWMClass=rakazo-page-app-app1",
         "Categories=Utility;",

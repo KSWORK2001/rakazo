@@ -201,7 +201,7 @@ it("offers the plans when Rakazo credits are chosen with no credits on the accou
   await act(async () => document.querySelector<HTMLElement>('[aria-label="Provider"]')!.click());
   await act(async () =>
     [...document.querySelectorAll<HTMLElement>('[role="option"]')]
-      .find((option) => option.textContent === "Rakazo credits")!
+      .find((option) => option.textContent === "Tango credits")!
       .click(),
   );
   await act(async () =>
