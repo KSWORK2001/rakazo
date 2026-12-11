@@ -297,7 +297,7 @@ it("returns a dragged ticket to its column when the status change fails", async 
   }
 });
 
-it("creates a ticket without a status picker", async () => {
+it("creates an unassigned ticket without a status picker", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   api.bots.list.mockResolvedValue([bot("bot-1", "Helper")]);
   api.tickets.list.mockResolvedValue({ tickets: [] });
@@ -329,7 +329,6 @@ it("creates a ticket without a status picker", async () => {
     expect(api.tickets.create).toHaveBeenCalledWith({
       title: "Launch",
       description: "",
-      assigneeBotId: "bot-1",
       priority: "normal",
     });
   } finally {
@@ -353,6 +352,40 @@ function liveStream() {
     error: () => pending?.reject(new Error("Disconnected")),
   };
 }
+
+it("clears a ticket's due date with null", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  api.bots.list.mockResolvedValue([]);
+  api.tickets.list.mockResolvedValue({
+    tickets: [{ ...ticket("File taxes", "ticket-1"), dueDate: "2027-04-15" }],
+  });
+  api.tickets.comments.mockReset().mockResolvedValue([]);
+  api.tickets.update.mockReset().mockResolvedValue({});
+  const page = await renderBoard();
+  try {
+    expect(page.container.querySelector("time")?.getAttribute("dateTime")).toBe("2027-04-15");
+    await act(async () =>
+      (
+        page.container.querySelector('[data-testid="board-card-ticket-1"]') as HTMLButtonElement
+      ).click(),
+    );
+    await settle();
+    const due = page.container.querySelector<HTMLInputElement>('input[type="date"]')!;
+    expect(due.value).toBe("2027-04-15");
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(due, "");
+      due.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () =>
+      page.container
+        .querySelector("form")!
+        .dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })),
+    );
+    expect(api.tickets.update).toHaveBeenCalledWith({ id: "ticket-1", dueDate: null });
+  } finally {
+    await page.cleanup();
+  }
+});
 
 it("saves only edits and refreshes comments for the open ticket", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -734,6 +767,36 @@ it("closes a saved ticket even when the board cannot be read again", async () =>
   } finally {
     await page.cleanup();
     vi.unstubAllGlobals();
+  }
+});
+
+it("unassigns a ticket by sending a null owner", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  api.bots.list.mockResolvedValue([{ ...bot("bot-1", "Helper"), boardWrite: true }]);
+  api.tickets.list.mockReset().mockResolvedValue({
+    tickets: [ticket("Ship", "ticket-1", "todo", "RAK-1", "bot-1")],
+  });
+  api.tickets.comments.mockReset().mockResolvedValue([]);
+  api.tickets.update.mockReset().mockResolvedValue({});
+  const page = await renderBoard();
+  try {
+    await act(async () =>
+      page.container
+        .querySelector<HTMLButtonElement>('[data-testid="board-card-ticket-1"]')!
+        .click(),
+    );
+    await settle();
+    await act(async () =>
+      page.container.querySelector<HTMLButtonElement>('[id$="-owner"]')!.click(),
+    );
+    const unassigned = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]')).find(
+      (option) => option.textContent === "Unassigned",
+    )!;
+    await act(async () => unassigned.click());
+    await settle();
+    expect(api.tickets.update).toHaveBeenCalledWith({ id: "ticket-1", assigneeBotId: null });
+  } finally {
+    await page.cleanup();
   }
 });
 

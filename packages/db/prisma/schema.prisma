@@ -1357,6 +1357,8 @@ model Bot {
   crossSpaceCommunication Boolean @default(true)
   dailyCheckIns Boolean @default(true)
   fleetManagement        Boolean @default(true)
+  /// Lets the bot change the ticket board. Every bot reads it; only the owner turns this on.
+  boardWrite             Boolean @default(false)
   replyMode              String  @default("chat")
   routines          Routine[]
   scratchpadItems   ScratchpadItem[]
@@ -3182,6 +3184,7 @@ model Ticket {
   description     String?
   status          String    @default("todo")
   priority        String?
+  dueDate         DateTime? @db.Date
   assigneeBotId   String?
   assigneeBot     Bot?      @relation("TicketAssigneeBot", fields: [assigneeBotId], references: [id], onDelete: SetNull)
   createdByBotId  String?

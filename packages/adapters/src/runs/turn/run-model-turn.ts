@@ -29,6 +29,7 @@ import { searchRunTools } from "../tools/run-tool-search.js";
 import {
   COMPUTER_TOOL_NAMES,
   followUpsOffered,
+  offeredBoardTools,
   offeredFleetTools,
 } from "../tools/run-tool-selection.js";
 import { applyTool } from "../tools/run-tools.js";
@@ -256,6 +257,8 @@ function modelTurnRequest(
             ? disabledBuiltinTools
             : new Set([...disabledBuiltinTools, ...COMPUTER_TOOL_NAMES]),
       offeredFleetTools: offeredFleetTools(strategicBuiltins),
+      offeredBoardTools: offeredBoardTools(strategicBuiltins),
+      boardWrite: bot.boardWrite,
       followUpsOffered: followUpsOffered(strategicBuiltins, ownerStartedRun, run.trigger),
       backgroundHelpersAllowed: backgroundHelpersAllowed({
         trigger: run.trigger,

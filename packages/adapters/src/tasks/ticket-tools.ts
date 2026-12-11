@@ -40,22 +40,38 @@ function coerceInputStatus(value: string) {
   const parsed = TicketStatusSchema.safeParse(value);
   return parsed.success ? parsed.data : undefined;
 }
+const BOARD_WRITE_OFF =
+  "Board changes are off for this bot. Only its owner can turn them on, in the bot's settings.";
+
+/** Every bot reads the board; only one its owner let edit the board may change it. */
+async function boardWriteRefusal(deps: TicketToolDeps, input: { spaceId: string; botId?: string }) {
+  if (!input.botId) return undefined;
+  const bot = await deps.prisma.bot.findFirst({
+    where: { id: input.botId, spaceId: input.spaceId, archivedAt: null },
+    select: { boardWrite: true },
+  });
+  return bot?.boardWrite ? undefined : { error: BOARD_WRITE_OFF };
+}
+
 /**
  * An assignee must be one of the acting user's own bots, as the HTTP API
  * requires through `repos.getBot`. Assigning wakes the bot, which runs as its
- * owner, so another member's bot in the same space is not a valid target.
+ * owner, so another member's bot in the same space is not a valid target. The
+ * bot works the ticket through the board, so it must be allowed to edit it.
  */
-async function ownBotInSpace(
+async function assigneeRefusal(
   deps: TicketToolDeps,
   input: { spaceId: string; userId: string },
   botId: string,
 ) {
-  return Boolean(
-    await deps.prisma.bot.findFirst({
-      where: { id: botId, spaceId: input.spaceId, userId: input.userId, archivedAt: null },
-      select: { id: true },
-    }),
-  );
+  const bot = await deps.prisma.bot.findFirst({
+    where: { id: botId, spaceId: input.spaceId, userId: input.userId, archivedAt: null },
+    select: { boardWrite: true },
+  });
+  if (!bot) return { error: "Unknown bot." };
+  return bot.boardWrite
+    ? undefined
+    : { error: "Turn on Edit the board in this bot's settings before giving it a ticket." };
 }
 const LIST_TICKETS_LIMIT = 50;
 const LIST_DESCRIPTION_CHARS = 200;
@@ -115,6 +131,7 @@ function toTicketListItem(
     description: truncateDescription(dto.description),
     status: dto.status,
     priority: dto.priority,
+    ...(dto.dueDate ? { dueDate: dto.dueDate } : {}),
     assigneeBotId: dto.assigneeBotId,
     updatedAt: dto.updatedAt,
     ...(dto.archivedAt ? { archivedAt: dto.archivedAt } : {}),
@@ -221,16 +238,21 @@ export async function createTicket(
     title: string;
     description?: string;
     priority?: string;
-    ownerBotId?: string;
+    dueDate?: string;
+    /** Defaults to the acting bot; null leaves the ticket unassigned. */
+    ownerBotId?: string | null;
   },
 ) {
   const parsed = CreateTicketInput.safeParse({
     ...input,
-    assigneeBotId: input.ownerBotId ?? input.botId,
+    assigneeBotId: input.ownerBotId === null ? undefined : (input.ownerBotId ?? input.botId),
   });
   if (!parsed.success) return { error: ticketInputError(parsed.error) };
   const data = parsed.data;
-  if (!(await ownBotInSpace(deps, input, data.assigneeBotId))) return { error: "Unknown bot." };
+  const refused =
+    (await boardWriteRefusal(deps, input)) ??
+    (data.assigneeBotId ? await assigneeRefusal(deps, input, data.assigneeBotId) : undefined);
+  if (refused) return refused;
   const board = await ensureBoard(deps.prisma, input.spaceId);
   const row = await deps.prisma.$transaction(async (tx) => {
     const number = await allocateTicketNumber(tx, board.id);
@@ -242,7 +264,8 @@ export async function createTicket(
         title: data.title,
         description: data.description ?? null,
         priority: data.priority,
-        assigneeBotId: data.assigneeBotId,
+        dueDate: data.dueDate ? new Date(data.dueDate) : null,
+        assigneeBotId: data.assigneeBotId ?? null,
         createdByBotId: input.botId ?? null,
         createdByUserId: input.userId,
       },
@@ -253,7 +276,7 @@ export async function createTicket(
     boardId: board.id,
     ticketId: row.id,
     assigneeBotId: row.assigneeBotId,
-    wakeAssignee: row.assigneeBotId !== input.botId,
+    wakeAssignee: row.assigneeBotId !== null && row.assigneeBotId !== input.botId,
   });
   return { ticket: toTicketDto(row, board.ticketPrefix) };
 }
@@ -270,14 +293,17 @@ export async function updateTicket(
     priority?: string | null;
     status?: string;
     archived?: boolean;
-    ownerBotId?: string;
+    dueDate?: string | null;
+    ownerBotId?: string | null;
   },
 ) {
   const parsed = UpdateTicketInput.safeParse({ ...input, assigneeBotId: input.ownerBotId });
   if (!parsed.success) return { error: ticketInputError(parsed.error) };
   const data = parsed.data;
-  if (data.assigneeBotId && !(await ownBotInSpace(deps, input, data.assigneeBotId)))
-    return { error: "Unknown bot." };
+  const refused =
+    (await boardWriteRefusal(deps, input)) ??
+    (data.assigneeBotId ? await assigneeRefusal(deps, input, data.assigneeBotId) : undefined);
+  if (refused) return refused;
   const board = await ensureBoard(deps.prisma, input.spaceId);
   const result = await deps.prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM tickets WHERE id = ${data.id} AND "spaceId" = ${input.spaceId} FOR UPDATE`;
@@ -292,6 +318,9 @@ export async function updateTicket(
         ...(data.description !== undefined ? { description: data.description } : {}),
         ...(data.priority !== undefined ? { priority: data.priority ?? "normal" } : {}),
         ...(data.assigneeBotId !== undefined ? { assigneeBotId: data.assigneeBotId } : {}),
+        ...(data.dueDate !== undefined
+          ? { dueDate: data.dueDate ? new Date(data.dueDate) : null }
+          : {}),
         ...(data.archived !== undefined
           ? { archivedAt: data.archived ? (current.archivedAt ?? new Date()) : null }
           : {}),
@@ -310,16 +339,31 @@ export async function updateTicket(
     return {
       row,
       wakeAssignee:
-        !row.archivedAt && (reassigned || restored) && row.assigneeBotId !== input.botId,
+        !row.archivedAt &&
+        (reassigned || restored) &&
+        row.assigneeBotId !== null &&
+        row.assigneeBotId !== input.botId,
     };
   });
   if (!result) return { error: "Ticket not found." };
+  // A new owner was checked above; a restored ticket's stored owner may have lost the grant.
+  const wakeAssignee =
+    result.wakeAssignee &&
+    (data.assigneeBotId !== undefined ||
+      Boolean(
+        (
+          await deps.prisma.bot.findFirst({
+            where: { id: result.row.assigneeBotId!, spaceId: input.spaceId, archivedAt: null },
+            select: { boardWrite: true },
+          })
+        )?.boardWrite,
+      ));
   await deps.onTicketChange?.({
     spaceId: input.spaceId,
     boardId: board.id,
     ticketId: result.row.id,
     assigneeBotId: result.row.assigneeBotId,
-    wakeAssignee: result.wakeAssignee,
+    wakeAssignee,
   });
   return { ticket: toTicketDto(result.row, board.ticketPrefix) };
 }
@@ -336,6 +380,8 @@ export async function commentTicket(
 ) {
   const parsed = CommentTicketInput.safeParse({ ticketId: input.id, body: input.body });
   if (!parsed.success) return { error: ticketInputError(parsed.error) };
+  const refused = await boardWriteRefusal(deps, input);
+  if (refused) return refused;
   const board = await ensureBoard(deps.prisma, input.spaceId);
   const ticket = await findTicket(deps.prisma, input.spaceId, board, { id: input.id });
   if (!ticket) return { error: "Ticket not found." };

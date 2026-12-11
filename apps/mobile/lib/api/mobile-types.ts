@@ -37,6 +37,7 @@ export type MobileBot = Pick<
   | "thinkingLevel"
   | "autoSpeak"
   | "fleetManagement"
+  | "boardWrite"
   | "crossSpaceCommunication"
   | "dailyCheckIns"
   | "meetingsEnabled"

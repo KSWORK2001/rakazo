@@ -4,6 +4,7 @@ import {
   ReplyQuotesSchema,
   RoutineEventFiltersSchema,
 } from "@rakazo/contracts";
+import { ticketDueDate } from "../artifacts/board.js";
 import type { Prisma, PrismaClient } from "../database/client.js";
 import {
   JsonColumnMismatchError,
@@ -510,6 +511,7 @@ async function* spaceRecords(
         updatedAt: iso(ticket.updatedAt),
         completedAt: isoOrNull(ticket.completedAt),
         archivedAt: isoOrNull(ticket.archivedAt),
+        dueDate: ticketDueDate(ticket),
       };
       for (let cursor: { createdAt: Date; id: string } | null = null; ; ) {
         const comments: Awaited<ReturnType<typeof prisma.ticketComment.findMany>> =

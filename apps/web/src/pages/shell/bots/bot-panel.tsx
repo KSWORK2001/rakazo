@@ -106,6 +106,7 @@ export function BotSettings({
     computerMode?: ComputerMode;
     autoSpeak?: boolean;
     fleetManagement?: boolean;
+    boardWrite?: boolean;
     managerBotId?: string | null;
     crossSpaceCommunication?: boolean;
     dailyCheckIns?: boolean;
@@ -161,6 +162,9 @@ export function BotSettings({
   useEffect(() => setDailyCheckIns(bot.dailyCheckIns ?? true), [bot.dailyCheckIns]);
   const [fleetManagement, setFleetManagement] = useState(bot.fleetManagement);
   useEffect(() => setFleetManagement(bot.fleetManagement), [bot.fleetManagement]);
+  const boardLab = useLab("board");
+  const [boardWrite, setBoardWrite] = useState(bot.boardWrite ?? false);
+  useEffect(() => setBoardWrite(bot.boardWrite ?? false), [bot.boardWrite]);
   const [managerBotId, setManagerBotId] = useState(bot.managerBotId ?? null);
   useEffect(() => setManagerBotId(bot.managerBotId ?? null), [bot.managerBotId]);
   const managers = managerChoices(spaceBots, bot.id);
@@ -174,6 +178,7 @@ export function BotSettings({
     dailyCheckIns: bot.dailyCheckIns === false,
     crossSpaceCommunication: bot.crossSpaceCommunication === false,
     fleetManagement: !bot.fleetManagement,
+    boardWrite: bot.boardWrite === true,
     tools: (bot.disabledBuiltinTools ?? []).length > 0,
     replyMode: bot.replyMode === "messages",
   };
@@ -185,6 +190,7 @@ export function BotSettings({
     crossSpaceCommunication:
       changedBefore.crossSpaceCommunication || changedNow.crossSpaceCommunication,
     fleetManagement: changedBefore.fleetManagement || changedNow.fleetManagement,
+    boardWrite: changedBefore.boardWrite || changedNow.boardWrite,
     tools: changedBefore.tools || changedNow.tools,
     replyMode: changedBefore.replyMode || changedNow.replyMode,
   };
@@ -253,6 +259,7 @@ export function BotSettings({
         avatarSet?: BotAvatarSet;
         notifyOnFinish?: boolean;
         fleetManagement?: boolean;
+        boardWrite?: boolean;
         managerBotId?: string | null;
         crossSpaceCommunication?: boolean;
         dailyCheckIns?: boolean;
@@ -318,6 +325,7 @@ export function BotSettings({
       avatarSet?: BotAvatarSet;
       notifyOnFinish?: boolean;
       fleetManagement?: boolean;
+      boardWrite?: boolean;
       managerBotId?: string | null;
       crossSpaceCommunication?: boolean;
       dailyCheckIns?: boolean;
@@ -340,6 +348,10 @@ export function BotSettings({
       }
       if (patchOverrides?.fleetManagement !== undefined) {
         await onSave({ fleetManagement: patchOverrides.fleetManagement });
+        return;
+      }
+      if (patchOverrides?.boardWrite !== undefined) {
+        await onSave({ boardWrite: patchOverrides.boardWrite });
         return;
       }
       if (patchOverrides?.managerBotId !== undefined) {
@@ -455,6 +467,7 @@ export function BotSettings({
         setDailyCheckIns(!patchOverrides.dailyCheckIns);
       if (patchOverrides?.fleetManagement !== undefined)
         setFleetManagement(!patchOverrides.fleetManagement);
+      if (patchOverrides?.boardWrite !== undefined) setBoardWrite(!patchOverrides.boardWrite);
       if (patchOverrides?.managerBotId !== undefined) setManagerBotId(bot.managerBotId ?? null);
       if (patchOverrides?.replyMode !== undefined)
         setReplyMode(patchOverrides.replyMode === "messages" ? "chat" : "messages");
@@ -496,6 +509,7 @@ export function BotSettings({
     avatarSet?: BotAvatarSet;
     notifyOnFinish?: boolean;
     fleetManagement?: boolean;
+    boardWrite?: boolean;
     managerBotId?: string | null;
     crossSpaceCommunication?: boolean;
     dailyCheckIns?: boolean;
@@ -794,6 +808,18 @@ export function BotSettings({
                   onChange={(checked) => {
                     setFleetManagement(checked);
                     void enqueueSave({ fleetManagement: checked });
+                  }}
+                />
+              ) : null}
+              {boardLab || changed.boardWrite ? (
+                <SwitchRow
+                  id={`${ids}-board-write`}
+                  label={<Trans>Edit the board</Trans>}
+                  checked={boardWrite}
+                  disabled={saving}
+                  onChange={(checked) => {
+                    setBoardWrite(checked);
+                    void enqueueSave({ boardWrite: checked });
                   }}
                 />
               ) : null}

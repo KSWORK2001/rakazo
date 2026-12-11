@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import {
   offersAgentConnectionTools,
   selectBuiltinToolsForRun,
+  withheldBuiltinTools,
 } from "./runs/tools/run-tool-selection.js";
 import { inferScript, ScriptedAgentRuntime } from "./runtime/scripted-runtime.js";
 import { EncryptedSecretStore } from "./secrets/secrets.js";
@@ -302,6 +303,19 @@ describe("builtin tools", () => {
       (tool) => tool.name,
     );
     expect(enabled.filter((name) => ticketNames.includes(name))).toEqual(ticketNames);
+    // Every bot reads the board; changing it needs the owner's grant.
+    expect(
+      selectBuiltinToolsForRun({
+        ...options,
+        ticketBoardEnabled: true,
+        disabledBuiltinTools: withheldBuiltinTools({ boardWrite: false }, false),
+      })
+        .map((tool) => tool.name)
+        .filter((name) => ticketNames.includes(name)),
+    ).toEqual(["board_tickets", "ticket_get"]);
+    expect(
+      withheldBuiltinTools({ disabledBuiltinTools: ["shell"], boardWrite: true }, true),
+    ).toEqual(["shell", "handoff_to_bot"]);
     expect(disabled).toEqual(enabled.filter((name) => !ticketNames.includes(name)));
     expect(
       selectBuiltinToolsForRun({

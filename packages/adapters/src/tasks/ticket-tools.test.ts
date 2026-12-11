@@ -347,7 +347,7 @@ function mutationDeps(initial = ticket()) {
   };
   const prisma = {
     ...boardSpace(),
-    bot: { findFirst: vi.fn(async () => ({ id: "bot-2" })) },
+    bot: { findFirst: vi.fn(async () => ({ boardWrite: true })) },
     ticket: tx.ticket,
     ticketComment: { findMany: vi.fn(async () => []) },
     $transaction: vi.fn(async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx)),
@@ -383,6 +383,13 @@ describe("ticket mutations", () => {
       expect.objectContaining({ assigneeBotId: "bot-1", wakeAssignee: true }),
     );
     expect(changes).toHaveBeenNthCalledWith(2, expect.objectContaining({ wakeAssignee: false }));
+  });
+
+  it("does not wake a restored ticket's owner that may no longer edit the board", async () => {
+    const { deps, changes, prisma } = mutationDeps(ticket({ archivedAt: NOW }));
+    prisma.bot.findFirst.mockResolvedValue({ boardWrite: false } as never);
+    await updateTicket(deps, { spaceId: "ws", userId: "user-1", id: "t1", archived: false });
+    expect(changes).toHaveBeenCalledWith(expect.objectContaining({ wakeAssignee: false }));
   });
 
   it.each([
@@ -464,7 +471,7 @@ describe("ticket mutations", () => {
   it("uses public parameter names and keeps blank comments rejected", async () => {
     const s = mutationDeps();
     await expect(
-      createTicket(s.deps, { spaceId: "ws", userId: "user-1", title: "Ship" }),
+      createTicket(s.deps, { spaceId: "ws", userId: "user-1", title: "Ship", ownerBotId: "" }),
     ).resolves.toHaveProperty("error", expect.stringContaining("ownerBotId"));
     const result = await commentTicket(s.deps, { spaceId: "ws", id: "", body: " " });
     expect(result).toHaveProperty("error", expect.stringContaining("id:"));
@@ -521,6 +528,20 @@ describe("ticket mutations", () => {
       }),
     );
   });
+  it("keeps a ticket with no owner and a due date, wakes nobody, and clears the date", async () => {
+    const s = mutationDeps();
+    const input = { spaceId: "ws", userId: "user-1" };
+    await expect(
+      createTicket(s.deps, { ...input, title: "File taxes", dueDate: "2027-04-15" }),
+    ).resolves.toEqual({
+      ticket: expect.objectContaining({ assigneeBotId: null, dueDate: "2027-04-15" }),
+    });
+    await expect(updateTicket(s.deps, { ...input, id: "t1", dueDate: null })).resolves.toEqual({
+      ticket: expect.objectContaining({ dueDate: null }),
+    });
+    expect(s.prisma.bot.findFirst).not.toHaveBeenCalled();
+    expect(s.changes.mock.calls.map(([value]) => value.wakeAssignee)).toEqual([false, false]);
+  });
   it("does not wake a bot creating or assigning a ticket to itself", async () => {
     const s = mutationDeps();
     await createTicket(s.deps, { spaceId: "ws", userId: "user-1", botId: "bot-1", title: "Ship" });
@@ -564,7 +585,6 @@ describe("ticket mutations", () => {
     await expect(
       createTicket(s.deps, {
         spaceId: "ws",
-        botId: "bot-1",
         userId: "user-1",
         title: "Ship",
         ownerBotId: "other-members-bot",
@@ -581,12 +601,41 @@ describe("ticket mutations", () => {
     for (const [query] of s.prisma.bot.findFirst.mock.calls as unknown as [unknown][]) {
       expect(query).toEqual({
         where: { id: "other-members-bot", spaceId: "ws", userId: "user-1", archivedAt: null },
-        select: { id: true },
+        select: { boardWrite: true },
       });
     }
     expect(s.prisma.bot.findFirst).toHaveBeenCalledTimes(2);
     expect(s.prisma.$transaction).not.toHaveBeenCalled();
     expect(s.changes).not.toHaveBeenCalled();
+  });
+  it("refuses every board change from a bot its owner has not let edit the board", async () => {
+    const s = mutationDeps();
+    s.prisma.bot.findFirst.mockResolvedValue({ boardWrite: false } as never);
+    const input = { spaceId: "ws", userId: "user-1", botId: "bot-1" };
+    const refused = {
+      error:
+        "Board changes are off for this bot. Only its owner can turn them on, in the bot's settings.",
+    };
+    await expect(createTicket(s.deps, { ...input, title: "Ship" })).resolves.toEqual(refused);
+    await expect(updateTicket(s.deps, { ...input, id: "t1", status: "done" })).resolves.toEqual(
+      refused,
+    );
+    await expect(commentTicket(s.deps, { ...input, id: "t1", body: "Done" })).resolves.toEqual(
+      refused,
+    );
+    expect(s.prisma.bot.findFirst).toHaveBeenCalledWith({
+      where: { id: "bot-1", spaceId: "ws", archivedAt: null },
+      select: { boardWrite: true },
+    });
+    expect(s.prisma.$transaction).not.toHaveBeenCalled();
+    expect(s.changes).not.toHaveBeenCalled();
+    // The owner's own board edits need no grant, but a ticket goes only to a bot that has one.
+    await expect(
+      createTicket(s.deps, { spaceId: "ws", userId: "user-1", title: "Ship", ownerBotId: "bot-1" }),
+    ).resolves.toHaveProperty("error", expect.stringContaining("Edit the board"));
+    await expect(
+      createTicket(s.deps, { spaceId: "ws", userId: "user-1", title: "Ship" }),
+    ).resolves.toHaveProperty("ticket");
   });
   it("rejects invalid input and foreign owners before a write", async () => {
     const s = mutationDeps();

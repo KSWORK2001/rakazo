@@ -1,4 +1,4 @@
-import { redactSecrets, textEditsGiven } from "@rakazo/core";
+import { argumentGiven, redactSecrets, textEditsGiven } from "@rakazo/core";
 import type { FleetCardSummary } from "../../approvals/approval-ask.js";
 import { approvalDetailLength, MAX_APPROVAL_SUMMARY_LENGTH } from "../../approvals/approval-ask.js";
 import { mcpEventToolError } from "../../mcp/events/event-client.js";
@@ -73,6 +73,17 @@ export async function scheduleCreateRefusal(
       ...scheduleCreateFields(args),
     }));
   return error ? { error } : undefined;
+}
+
+/** Serializers send unused fields as null or "", so those mean "leave it as is". */
+function givenText(value: unknown): string | undefined {
+  return argumentGiven(value) ? String(value) : undefined;
+}
+
+/** Like givenText, but "none" clears the ticket field. */
+function noneClears(value: unknown): string | null | undefined {
+  const text = givenText(value)?.trim();
+  return text?.toLowerCase() === "none" ? null : text;
 }
 
 /** The task catalog, scratchpad, ticket board, schedules and skills. */
@@ -150,10 +161,10 @@ export const taskTools: ToolHandlers = {
     return call.finish(
       await listBoardTickets(deps, {
         spaceId: run.spaceId,
-        status: args.status !== undefined ? String(args.status) : undefined,
+        status: givenText(args.status),
         archived: args.archived === true,
-        assigneeBotId: args.ownerBotId !== undefined ? String(args.ownerBotId) : undefined,
-        cursor: args.cursor !== undefined ? String(args.cursor) : undefined,
+        assigneeBotId: givenText(args.ownerBotId),
+        cursor: givenText(args.cursor),
       }),
     );
   },
@@ -176,9 +187,10 @@ export const taskTools: ToolHandlers = {
         botId: bot.id,
         userId: run.userId,
         title: String(args.title ?? ""),
-        description: args.description !== undefined ? String(args.description) : undefined,
-        priority: args.priority !== undefined ? String(args.priority) : undefined,
-        ownerBotId: args.ownerBotId !== undefined ? String(args.ownerBotId) : undefined,
+        description: givenText(args.description),
+        priority: givenText(args.priority),
+        dueDate: noneClears(args.dueDate) ?? undefined,
+        ownerBotId: noneClears(args.ownerBotId),
       }),
     );
   },
@@ -191,12 +203,13 @@ export const taskTools: ToolHandlers = {
         botId: bot.id,
         userId: run.userId,
         id: String(args.id ?? ""),
-        title: args.title !== undefined ? String(args.title) : undefined,
-        description: args.description !== undefined ? String(args.description) : undefined,
-        priority: args.priority !== undefined ? String(args.priority) : undefined,
-        status: args.status !== undefined ? String(args.status) : undefined,
+        title: givenText(args.title),
+        description: givenText(args.description),
+        priority: givenText(args.priority),
+        status: givenText(args.status),
         archived: typeof args.archived === "boolean" ? args.archived : undefined,
-        ownerBotId: args.ownerBotId !== undefined ? String(args.ownerBotId) : undefined,
+        dueDate: noneClears(args.dueDate),
+        ownerBotId: noneClears(args.ownerBotId),
       }),
     );
   },

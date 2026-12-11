@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { FLEET_WRITE_TOOL_NAMES, RUN_TRIGGERS } from "@rakazo/contracts";
+import { BOARD_WRITE_TOOL_NAMES, FLEET_WRITE_TOOL_NAMES, RUN_TRIGGERS } from "@rakazo/contracts";
 import {
   messagingChannelPrivacyBlock,
   messagingDmSurfaceNote,
@@ -128,6 +128,7 @@ export function promptVersionParts() {
             replyGuidance: runReplyGuidance("user"),
             disabledBuiltinTools,
             offeredFleetTools: FLEET_WRITE_TOOL_NAMES,
+            offeredBoardTools: ["board_tickets", "ticket_get", ...BOARD_WRITE_TOOL_NAMES],
             followUpsOffered: true,
             backgroundHelpersAllowed: true,
             userComputer,

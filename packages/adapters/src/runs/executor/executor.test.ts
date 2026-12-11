@@ -1644,6 +1644,35 @@ describe("userTurnInstructions", () => {
     expect(instructions.join("\n\n")).not.toContain("Current date and time:");
   });
 
+  it("describes the ticket board naming only the board tools the run was offered", () => {
+    const board = (offeredBoardTools: string[], boardWrite = false) =>
+      userTurnInstructions({
+        ...base,
+        groupContext: undefined,
+        messagingContext: undefined,
+        redactedMemoryContext: undefined,
+        redactedScratchpadContext: undefined,
+        hasHistoricalContext: false,
+        agentEnvironmentInstruction: undefined,
+        botDirectory: undefined,
+        pluginLine: undefined,
+        agentSkillsLine: undefined,
+        taughtSkillsLine: undefined,
+        offeredBoardTools,
+        boardWrite,
+      }).find((line) => line?.includes("Kanban"));
+    expect(board([])).toBeUndefined();
+    const readOnly = board(["board_tickets", "ticket_get"]);
+    expect(readOnly).toContain("ticket_get");
+    expect(readOnly).toContain("only the owner can allow that");
+    expect(readOnly).not.toMatch(/ticket_(create|update|comment)/);
+    // Granted, but its owner turned the write tools off: nothing to ask the owner for.
+    expect(board(["board_tickets", "ticket_get"], true)).not.toContain("only the owner");
+    const createOnly = board(["board_tickets", "ticket_create"]);
+    expect(createOnly).toContain("ticket_create");
+    expect(createOnly).not.toMatch(/ticket_(get|update|comment)|only the owner/);
+  });
+
   it("leaves background helpers out of the guidance where a turn cannot start one", () => {
     const instructions = userTurnInstructions({
       ...base,

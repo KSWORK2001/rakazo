@@ -40,6 +40,25 @@ describe("unavailableBuiltinToolReasons", () => {
     expect(reasons).not.toHaveProperty("update_bot");
   });
 
+  it("tells a bot that reads the board how its owner lets it change it", () => {
+    const reasons = unavailableBuiltinToolReasons({ groupId: null, trigger: "user" }, [
+      { name: "board_tickets" },
+      { name: "ticket_get" },
+    ]);
+    expect(reasons.ticket_create).toContain("Edit the board");
+    expect(reasons.ticket_comment).toContain("Edit the board");
+    expect(
+      unavailableBuiltinToolReasons({ groupId: null, trigger: "user" }, [
+        { name: "board_tickets" },
+        { name: "ticket_create" },
+      ]),
+    ).not.toHaveProperty("ticket_create");
+    // With the board off there is nothing to explain.
+    expect(
+      unavailableBuiltinToolReasons({ groupId: null, trigger: "user" }, []),
+    ).not.toHaveProperty("ticket_create");
+  });
+
   it("explains a background run's dropped messaging and media tools", () => {
     const reasons = unavailableBuiltinToolReasons({ groupId: null, trigger: "tickets" }, [
       { name: "ticket_comment" },

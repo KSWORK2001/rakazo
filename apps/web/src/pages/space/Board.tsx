@@ -18,6 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
   Field,
+  FieldDescription,
   FieldGroup,
   FieldLabel,
   Input,
@@ -45,7 +46,10 @@ import { useTicketPriorityLabels } from "./ticket-priority";
 import { useTicketStatusLabels } from "./ticket-status";
 
 type TicketChange = Pick<Ticket, "id"> &
-  Partial<Pick<Ticket, "priority" | "status">> & { assigneeBotId?: string; archived?: boolean };
+  Partial<Pick<Ticket, "priority" | "status" | "assigneeBotId">> & { archived?: boolean };
+
+/** The owner picker's value for a ticket no bot works on. */
+const NO_BOT = "";
 
 export function BoardPage() {
   const { t } = useLingui();
@@ -152,7 +156,6 @@ export function BoardPage() {
             <Button
               className="app-no-drag max-w-full whitespace-normal"
               onClick={() => setSelectedId("new")}
-              disabled={bots.length === 0}
             >
               <Trans>New ticket</Trans>
             </Button>
@@ -263,17 +266,21 @@ function TicketDialog({
   const priorities = useTicketPriorityLabels();
   const [titleDraft, setTitle] = useState<TextDraft | null>(null);
   const [descriptionDraft, setDescription] = useState<TextDraft | null>(null);
-  const [newOwner, setOwner] = useState(bots[0]?.id ?? "");
+  const [dueDraft, setDue] = useState<TextDraft | null>(null);
+  const [newOwner, setOwner] = useState(NO_BOT);
   const [newPriority, setPriority] = useState<TicketPriority>("normal");
   const savedTitle = ticket?.title ?? "";
   const savedDescription = ticket?.description ?? "";
+  const savedDue = ticket?.dueDate ?? "";
   const title = titleDraft?.value ?? savedTitle;
   const description = descriptionDraft?.value ?? savedDescription;
-  const owner = ticket ? ticket.assigneeBotId : newOwner;
+  const due = dueDraft?.value ?? savedDue;
+  const owner = ticket ? (ticket.assigneeBotId ?? NO_BOT) : newOwner;
   const priority = ticket?.priority ?? newPriority;
   const titleChanged = title !== savedTitle;
   const descriptionChanged = description !== savedDescription;
-  const textChanged = titleChanged || descriptionChanged;
+  const dueChanged = due !== savedDue;
+  const textChanged = titleChanged || descriptionChanged || dueChanged;
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
   const commentsOptions = queries.tickets.comments.queryOptions({
@@ -290,13 +297,15 @@ function TicketDialog({
           id: ticket.id,
           ...(titleChanged ? { title } : {}),
           ...(descriptionChanged ? { description } : {}),
+          ...(dueChanged ? { dueDate: due || null } : {}),
         });
       else
         await rpc.tickets.create({
           title,
           description,
-          assigneeBotId: newOwner,
           priority: newPriority,
+          ...(newOwner !== NO_BOT ? { assigneeBotId: newOwner } : {}),
+          ...(due ? { dueDate: due } : {}),
         });
     },
     stale: [queries.tickets.list.key()],
@@ -353,7 +362,7 @@ function TicketDialog({
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            if (busy || !title.trim() || (ticket ? !textChanged : !owner)) return;
+            if (busy || !title.trim() || (ticket && !textChanged)) return;
             commenting.reset();
             saving.run();
           }}
@@ -392,14 +401,7 @@ function TicketDialog({
                 disabled={saving.pending}
               />
             </Field>
-            {ticket && textChanged ? (
-              <div className="flex justify-end">
-                <Button type="submit" disabled={busy || !title.trim()}>
-                  <Trans>Save</Trans>
-                </Button>
-              </div>
-            ) : null}
-            <div className={`grid gap-5 ${ticket ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+            <div className="grid gap-5 sm:grid-cols-2">
               <Field>
                 <FieldLabel htmlFor={`${formId}-owner`}>
                   <Trans>Owner</Trans>
@@ -408,15 +410,22 @@ function TicketDialog({
                   <OptionSelect
                     id={`${formId}-owner`}
                     className="min-w-0 flex-1"
-                    value={owner || null}
+                    value={owner}
                     onValueChange={(value) => {
                       if (!ticket) setOwner(value);
-                      else if (value !== ticket.assigneeBotId)
-                        changeField({ id: ticket.id, assigneeBotId: value });
+                      else if (value !== owner)
+                        changeField({ id: ticket.id, assigneeBotId: value || null });
                     }}
                     disabled={busy}
-                    required={!ticket}
-                    options={bots.map((bot) => ({ value: bot.id, label: bot.name }))}
+                    options={[
+                      { value: NO_BOT, label: t`Unassigned` },
+                      // A bot works a ticket through the board, so only one allowed to edit it can own one.
+                      ...bots.map((bot) => ({
+                        value: bot.id,
+                        label: bot.name,
+                        disabled: !bot.boardWrite && bot.id !== owner,
+                      })),
+                    ]}
                   />
                   {ownerBot ? (
                     <IconTooltip label={t`Chat with ${ownerBot.name}`}>
@@ -434,6 +443,11 @@ function TicketDialog({
                     </IconTooltip>
                   ) : null}
                 </div>
+                {bots.some((bot) => !bot.boardWrite) ? (
+                  <FieldDescription>
+                    <Trans>A bot can own a ticket once Edit the board is on in its settings.</Trans>
+                  </FieldDescription>
+                ) : null}
               </Field>
               {ticket ? (
                 <Field>
@@ -467,11 +481,26 @@ function TicketDialog({
                   options={TICKET_PRIORITIES.map((value) => ({ value, label: priorities[value] }))}
                 />
               </Field>
+              <Field>
+                <FieldLabel htmlFor={`${formId}-due`}>
+                  <Trans>Due date</Trans>
+                </FieldLabel>
+                <Input
+                  id={`${formId}-due`}
+                  type="date"
+                  value={due}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setDue((draft) => editText(draft, savedDue, value));
+                  }}
+                  disabled={saving.pending}
+                />
+              </Field>
             </div>
-            {!ticket ? (
+            {!ticket || textChanged ? (
               <div className="flex justify-end">
-                <Button type="submit" disabled={busy || !title.trim() || !owner}>
-                  <Trans>Create</Trans>
+                <Button type="submit" disabled={busy || !title.trim()}>
+                  {ticket ? <Trans>Save</Trans> : <Trans>Create</Trans>}
                 </Button>
               </div>
             ) : null}
