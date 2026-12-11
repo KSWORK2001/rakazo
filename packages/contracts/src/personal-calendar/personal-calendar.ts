@@ -17,7 +17,7 @@ const zone = z
     }
   }, "Use an IANA time zone.");
 
-export const CalendarSource = z.enum(["device", "connected"]);
+export const CalendarSource = z.enum(["own", "device", "connected"]);
 export const CalendarRef = z.strictObject({
   source: CalendarSource,
   accountId: key,

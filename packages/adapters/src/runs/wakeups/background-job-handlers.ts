@@ -26,6 +26,7 @@ import { runAsSystem, runAsTenant, SpacePausedError, spacePaused } from "@rakazo
 import { enrichLogContext, getLogger } from "@rakazo/logging";
 import { expireApprovalCard } from "../../approvals/approval-expiry.js";
 import { expireTaughtSkillTeaching } from "../../bots/teaching-session.js";
+import type { OwnCalendar } from "../../calendar/own-calendar.js";
 import { settleCallRequest } from "../../calls/call-request.js";
 import type {
   CloudAgentConnection,
@@ -133,6 +134,7 @@ export function createBackgroundJobHandlers(deps: {
   /** Sends a lifecycle mail; absent where account mail is not configured, and the job is dropped. */
   meetingCalendarSync?: (job: BackgroundJobPayloads["meeting.calendar-sync"]) => Promise<void>;
   pageRevisionWork?: (requestId: string, attempt?: BackgroundJobAttempt) => Promise<void>;
+  ownCalendar?: Pick<OwnCalendar, "syncJob">;
   meetingWork?: (job: BackgroundJobPayloads["meeting.work"]) => Promise<unknown>;
   lifecycleEmail?: (job: BackgroundJobPayloads["email.lifecycle"]) => Promise<void>;
   /** Derives each task callback's signing secret; see `taskCallbackRootKey`. Absent sends none. */
@@ -453,6 +455,11 @@ export function createBackgroundJobHandlers(deps: {
       );
       if (!deps.meetingCalendarSync) throw new RetryJobLaterError(60_000);
       await deps.meetingCalendarSync(payload);
+    },
+    "calendar.sync": async (payload) => {
+      await holdForSpaceOf(async () => ({ spaceId: payload.spaceId }));
+      if (!deps.ownCalendar) throw new RetryJobLaterError(60_000);
+      await deps.ownCalendar.syncJob(payload);
     },
     "meeting.work": async (payload) => {
       // Leaving a call still runs, so a paused Space's bot does not sit in someone's meeting.

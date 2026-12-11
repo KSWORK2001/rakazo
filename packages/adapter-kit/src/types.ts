@@ -1299,6 +1299,8 @@ export interface BackgroundJobPayloads {
   /** Reconcile durable remote-agent intent; scope is loaded from the database. */
   "cloud_agent.poll": { agentId: string };
   "meeting.calendar-sync": { connectionId: string };
+  /** Sync the person's own calendar with its linked app, sending events made here. */
+  "calendar.sync": { spaceId: string; userId: string };
   "meeting.work": {
     sessionId: string;
     action:

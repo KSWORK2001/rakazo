@@ -32,6 +32,7 @@ export * from "./browser/page-browser-session.js";
 export type { ProtectedBrowserLauncher } from "./browser/protected-browser.js";
 export { ProtectedBrowserError } from "./browser/protected-browser.js";
 export { configuredProtectedBrowser } from "./browser/protected-browser-factory.js";
+export * from "./calendar/own-calendar.js";
 export type { ApnsVoipConfig } from "./calls/apns-voip.js";
 export {
   apnsVoipConfig,

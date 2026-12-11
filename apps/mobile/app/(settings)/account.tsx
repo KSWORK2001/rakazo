@@ -110,7 +110,7 @@ export default function Account() {
       disabled={signingOut}
       leading={icon(glyph)}
       onPress={() => {
-        if (href === "/artifacts" || href === "/board") {
+        if (href === "/artifacts" || href === "/board" || href === "/calendar") {
           openFromSettings(router, { pathname: href }, "/account");
         } else if (typeof href === "string" && isSettingsLink(href)) {
           router.push(href);
@@ -281,6 +281,11 @@ export default function Account() {
       title: t`Artifacts`,
       href: "/artifacts",
       icon: { ios: "folder", android: "folder-outline" },
+    },
+    {
+      title: t`Calendar`,
+      href: "/calendar",
+      icon: { ios: "calendar", android: "calendar-outline" },
     },
     {
       title: t`Pages shared with you`,
