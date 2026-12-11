@@ -15,6 +15,8 @@ import {
 type SourcePreset = McpSourcePreset & {
   /** Web origins the service accepts sign-in from, besides this machine. Omitted: any. */
   signInOrigins?: readonly string[];
+  /** A server on the deployment's own machine, offered only where private endpoints are allowed. */
+  local?: boolean;
 };
 
 /** MCP services offered as one-step sources. A preset with a URL always connects there. */
@@ -27,6 +29,13 @@ export const MCP_SOURCE_PRESETS: SourcePreset[] = [
     credentialHelpUrl: "https://github.com/settings/personal-access-tokens/new",
   },
   { id: "linear", name: "Linear", url: "https://mcp.linear.app/mcp", signIn: true, featured: true },
+  {
+    id: "jira",
+    name: "Jira",
+    url: "https://mcp.atlassian.com/v1/mcp/authv2",
+    signIn: true,
+    featured: true,
+  },
   { id: "notion", name: "Notion", url: "https://mcp.notion.com/mcp", signIn: true, featured: true },
   {
     id: "postiz",
@@ -37,14 +46,22 @@ export const MCP_SOURCE_PRESETS: SourcePreset[] = [
   },
   // A self-hosted Executor serves the same endpoint at its own origin, so the URL stays editable.
   { id: "executor", name: "Executor", defaultUrl: "https://mcp.executor.sh/mcp", signIn: true },
+  // Echo's read-only meeting, calendar and task tools, with the token Echo shows when sharing is on.
+  { id: "echo", name: "Echo", defaultUrl: "http://127.0.0.1:47631/mcp", local: true },
 ];
 
 /** The presets a deployment at `webOrigin` can connect. */
-export function mcpSourcePresetsFor(webOrigin: string): McpSourcePreset[] {
+export function mcpSourcePresetsFor(
+  webOrigin: string,
+  { allowPrivate = false }: { allowPrivate?: boolean } = {},
+): McpSourcePreset[] {
   const { origin, hostname } = new URL(webOrigin);
-  return MCP_SOURCE_PRESETS.flatMap(({ signInOrigins, ...preset }) =>
-    !signInOrigins || signInOrigins.includes(origin) || isLoopbackHost(hostname) ? [preset] : [],
-  );
+  return MCP_SOURCE_PRESETS.flatMap(({ signInOrigins, local, ...preset }) => {
+    if (local && !allowPrivate) return [];
+    return !signInOrigins || signInOrigins.includes(origin) || isLoopbackHost(hostname)
+      ? [preset]
+      : [];
+  });
 }
 
 export type SignInMcpServer = { name: string; endpoint: string };

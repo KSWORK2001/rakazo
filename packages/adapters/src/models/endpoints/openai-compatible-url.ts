@@ -16,8 +16,11 @@ import { modelProviderAllowlist } from "../model-provider-allowlist.js";
 
 export { normalizeOpenAiCompatibleBaseUrl, OPENAI_COMPATIBLE_PROVIDER_ID };
 
-/** Hosted compatible services the catalog offers by name. Each one needs a key. */
-export const COMPATIBLE_ENDPOINT_PRESETS: CompatibleEndpointPreset[] = [
+/** A preset on the deployment's own machine, offered only where private endpoints are allowed. */
+type OfferedPreset = CompatibleEndpointPreset & { local?: boolean };
+
+/** Compatible services the catalog offers by name. Each one needs a key. */
+export const COMPATIBLE_ENDPOINT_PRESETS: OfferedPreset[] = [
   { id: "ollama-cloud", name: "Ollama Cloud", baseUrl: "https://ollama.com/v1" },
   {
     id: "concentrate",
@@ -27,12 +30,24 @@ export const COMPATIBLE_ENDPOINT_PRESETS: CompatibleEndpointPreset[] = [
     apiProtocol: "responses",
   },
   { id: "deepinfra", name: "DeepInfra", baseUrl: "https://api.deepinfra.com/v1/openai" },
+  // Alpaca's gateway on this Mac, with a per-app key from its Settings.
+  { id: "alpaca", name: "Alpaca", baseUrl: "http://127.0.0.1:8080/v1", local: true },
 ];
 
 const BUILT_IN_PUBLIC_MODEL_HOSTS = presetHosts(COMPATIBLE_ENDPOINT_PRESETS);
 
 function presetHosts(presets: CompatibleEndpointPreset[]): ReadonlySet<string> {
   return new Set(presets.map((preset) => normalizeHost(new URL(preset.baseUrl).hostname)));
+}
+
+/** The presets this deployment can reach: a local one only where private endpoints are allowed. */
+export function offeredCompatibleEndpointPresets(
+  source: { MCP_ALLOW_PRIVATE_ENDPOINT?: string } = process.env,
+): CompatibleEndpointPreset[] {
+  const allowPrivate = source.MCP_ALLOW_PRIVATE_ENDPOINT === "true";
+  return COMPATIBLE_ENDPOINT_PRESETS.flatMap(({ local, ...preset }) =>
+    local && !allowPrivate ? [] : [preset],
+  );
 }
 
 /**
@@ -52,14 +67,18 @@ function builtInPublicModelHosts(): ReadonlySet<string> {
 export function compatibleEndpointPresetsFor(
   allowlist: ReadonlySet<string> | null,
 ): CompatibleEndpointPreset[] {
-  if (allowlist === null) return COMPATIBLE_ENDPOINT_PRESETS;
-  return COMPATIBLE_ENDPOINT_PRESETS.filter(
+  if (allowlist === null) return offeredCompatibleEndpointPresets();
+  return offeredCompatibleEndpointPresets().filter(
     (preset) => preset.id !== undefined && allowlist.has(preset.id),
   );
 }
 
+/** The hosted service at a saved address. A local one is never named: its port is shared by many tools. */
 export function compatibleEndpointPreset(baseUrl: string | undefined) {
-  return matchCompatibleEndpointPreset(COMPATIBLE_ENDPOINT_PRESETS, baseUrl);
+  return matchCompatibleEndpointPreset(
+    COMPATIBLE_ENDPOINT_PRESETS.filter((preset) => !preset.local),
+    baseUrl,
+  );
 }
 
 export function openAiCompatAllowPublicHosts(
