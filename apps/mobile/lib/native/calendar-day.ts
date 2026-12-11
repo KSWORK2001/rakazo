@@ -20,3 +20,15 @@ export function formatCalendarDay(day: string, locale: string): string {
     year: "numeric",
   });
 }
+
+/** Today at a local `HH:MM`, for a time picker. */
+export function dateOfTime(time: string): Date {
+  const [hours, minutes] = time.split(":").map(Number);
+  const date = new Date();
+  date.setHours(hours ?? 0, minutes ?? 0, 0, 0);
+  return date;
+}
+
+export function timeOfDate(date: Date): string {
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
