@@ -154,6 +154,7 @@ vi.mock("expo-router", () => {
     useFocusEffect: (effect: () => undefined | (() => void)) => useEffect(effect, [effect]),
     useIsFocused: () => true,
     useLocalSearchParams: () => ({}),
+    useNavigation: () => ({ isFocused: () => true }),
     useRouter: () => router,
   };
 });
@@ -323,6 +324,7 @@ vi.mock("../appearance/app-icon", () => ({
 vi.mock("../appearance/appearance", () => ({
   getCachedAppearancePreference: () => "system",
   mobileTokens: () => ({}),
+  resolveMobileAppearance: () => "light",
   setAppearancePreference: vi.fn(),
 }));
 vi.mock("../inbox/archived/archived-chats", () => ({
@@ -545,14 +547,14 @@ it("puts the bot style back and releases it when the save fails", async () => {
   const { screen } = await renderAccount(General);
   const { saving } = holdPreferenceSave();
   await act(async () => botStyleButton(screen, "Original").click());
-  await act(async () => botStyleButton(screen, "Rakazo").click());
+  await act(async () => botStyleButton(screen, "Tango").click());
   expect(
     vi.mocked(rpc).mock.calls.filter(([method]) => method === "preferences/update"),
   ).toHaveLength(1);
   await act(async () => saving.reject(new Error("offline")));
   await act(flush);
   expect(Alert.alert).toHaveBeenCalledWith("Couldn't update bot style");
-  expect(botStyleButton(screen, "Rakazo").getAttribute("aria-pressed")).toBe("true");
+  expect(botStyleButton(screen, "Tango").getAttribute("aria-pressed")).toBe("true");
   expect(
     screen.querySelector('[aria-label="Bot style"][data-disabled]')?.getAttribute("data-disabled"),
   ).toBe("false");
@@ -638,12 +640,12 @@ it("offers a store update beside the version only when one is available", async 
 
 it("offers rating the app only on store builds", async () => {
   const view = await renderAccount();
-  expect(view.button("Rate Rakazo")).toBeUndefined();
+  expect(view.button("Rate Tango")).toBeUndefined();
   act(() => root?.unmount());
 
   storeReview.url = "https://apps.apple.com/app/rakazo/id6801531099?action=write-review";
   const rateable = await renderAccount();
-  await rateable.press("Rate Rakazo");
+  await rateable.press("Rate Tango");
   expect(storeReview.open).toHaveBeenCalled();
 });
 
@@ -905,11 +907,11 @@ it.each([false, true])(
         "Approvals",
         "Vault",
         "Computers",
+        "Spaces",
         "Memory",
         "Voice",
         "Messaging",
         "Labs",
-        "Spaces",
       ];
       expect(titles).toEqual(["tester@example.test", "Usage", ...links]);
       const artifacts = view.button("Artifacts")!;
@@ -924,8 +926,13 @@ it.each([false, true])(
       events.length = 0;
       await view.press("Pages shared with you");
       expect(events).toEqual(["close", "/shared-pages"]);
+      // The account row opens a menu; its first action leads to the profile.
+      events.length = 0;
+      await act(async () =>
+        document.querySelector<HTMLButtonElement>('[data-menu-action="account-settings"]')?.click(),
+      );
+      expect(events).toEqual(["/profile"]);
       for (const [title, href] of [
-        ["tester@example.test", "/profile"],
         ["General", "/general"],
         ["Models", "/models"],
         ["Vault", "/vault"],

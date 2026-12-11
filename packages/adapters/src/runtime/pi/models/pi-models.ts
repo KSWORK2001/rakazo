@@ -22,8 +22,8 @@ import {
 } from "../../../model-credits/offerings.js";
 import { cloudflareRoutingFields } from "../../../models/endpoints/cloudflare-ai-gateway.js";
 import {
-  COMPATIBLE_ENDPOINT_PRESETS,
   compatibleEndpointPresetsFor,
+  offeredCompatibleEndpointPresets,
 } from "../../../models/endpoints/openai-compatible-url.js";
 import {
   modelProviderAllowed,
@@ -308,7 +308,7 @@ function buildPiCatalog(): PiCatalogEntry[] {
         // endpoint. Keep each custom connection scoped to its entered model ID.
         // Its image support is the connection's own setting, not the catalog's.
         ...(provider.id === OPENAI_COMPATIBLE_PROVIDER_ID
-          ? { placeholder: true, endpointPresets: COMPATIBLE_ENDPOINT_PRESETS }
+          ? { placeholder: true, endpointPresets: offeredCompatibleEndpointPresets() }
           : {
               images: model.input.includes("image"),
               contextWindow: model.contextWindow,
@@ -403,18 +403,18 @@ function catalogBilling(
   const signInMeta = modelProviderDefinition(providerId)?.signIn;
   if (signInMeta) return signInMeta.billing;
   if (providerId === LOCAL_PROVIDER_ID) {
-    return "Runs on infrastructure configured by the server operator. No model charges from Rakazo.";
+    return "Runs on infrastructure configured by the server operator. No model charges from Tango.";
   }
   if (providerId === OPENAI_COMPATIBLE_PROVIDER_ID) {
-    return "Runs on a URL you control. Rakazo does not pay for model usage.";
+    return "Runs on a URL you control. Tango does not pay for model usage.";
   }
   if (opts.oauth && !opts.apiKey) {
-    return `${name} subscription login is not in the Rakazo UI yet. Skip if this deployment already has credentials.`;
+    return `${name} subscription login is not in the Tango UI yet. Skip if this deployment already has credentials.`;
   }
   if (opts.apiKey) {
-    return `Uses your ${name} API key. Rakazo does not pay for model usage.`;
+    return `Uses your ${name} API key. Tango does not pay for model usage.`;
   }
-  return `Uses your ${name} key. Rakazo does not pay for model usage.`;
+  return `Uses your ${name} key. Tango does not pay for model usage.`;
 }
 
 export const scriptedCatalogEntry: PiCatalogEntry = {

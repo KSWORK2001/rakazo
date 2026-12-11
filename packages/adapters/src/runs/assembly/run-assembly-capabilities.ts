@@ -47,6 +47,7 @@ import {
 } from "../../models/model-selection.js";
 import { modelAcceptsImageInput } from "../../models/model-vision.js";
 import { paymentWalletConnected } from "../../payments/payment-wallets.js";
+import { phoneCallToolAccess } from "../../phone-calls/phone-call-tool-access.js";
 import { backOffRoutineAfterAccountError } from "../../routines/routine-backoff.js";
 import { pauseRoutineAfterRepeatedFailures } from "../../routines/routine-failure-pause.js";
 import { ROUTINE_MCP_EVENT_NOTE_START } from "../../routines/routine-watch.prompt.js";
@@ -770,6 +771,7 @@ export async function selectRunTools(
   const builtins = [
     ...selectBuiltinToolsForRun({
       ticketBoardEnabled,
+      ...(await phoneCallToolAccess(deps, run, parts)),
       // A call rings the bot's own person in its own app chat, and only once they set up a voice
       // provider; other members of a shared Space reach it by message for now.
       phoneCallsEnabled:
@@ -785,6 +787,7 @@ export async function selectRunTools(
       historyRetrievalEnabled: contextStrategy !== "current" && !unknownChannelSourceId,
       historyMyChats: myChatsAllowed,
       ownPromptOnly: ownerComputerRoutine,
+      routineItemsEnabled: Boolean(parts.records.routineItems),
       meetingTranscriptsAvailable: parts.meetingTranscriptsAvailable,
       computerAvailable,
       graphicalToolsAllowed,
@@ -870,7 +873,6 @@ export async function selectRunTools(
   // The task keeps the event note from when the run fired, even if the routine changes later.
   const hasMcpEventInput =
     run.trigger === "routine" && task.prompt.includes(ROUTINE_MCP_EVENT_NOTE_START);
-  const replaysOutsideContent = historyReplaysOutsideContent(history);
   const initiallyTainted =
     run.trigger === BACKGROUND_HELPER_TRIGGER ||
     run.trigger === HELPER_RESULT_TRIGGER ||
@@ -878,7 +880,7 @@ export async function selectRunTools(
     hasMcpEventInput ||
     Boolean(turnCheckpoint) ||
     Boolean(checkpointLoadError) ||
-    replaysOutsideContent;
+    historyReplaysOutsideContent(history);
   // What Auto Review checks a call's targets against: a run someone else started carries their
   // words in its task, and replayed history the results earlier turns read.
   const initialOutsideText = [
@@ -918,7 +920,6 @@ export async function selectRunTools(
     trustLoaders,
     searchResultUrls,
     initiallyTainted,
-    replaysOutsideContent,
     initialOutsideText,
     tools,
     unavailableToolReasons,

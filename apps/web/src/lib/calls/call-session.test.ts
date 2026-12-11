@@ -827,6 +827,18 @@ describe("call session", () => {
     }
   });
 
+  it("listens without automatic language when the voice cannot transcribe", async () => {
+    await answeredCall({
+      botId: "call-bot",
+      botName: "Ada",
+      transcribe: false,
+      autoLanguage: true,
+    });
+    expect(listen).toHaveBeenLastCalledWith(
+      expect.not.objectContaining({ autoLanguage: expect.anything() }),
+    );
+  });
+
   it("cancels a pending automatic-language microphone before playback", async () => {
     await answeredCall({ botId: "call-bot", botName: "Ada", transcribe: true, autoLanguage: true });
     const mic = dictation as { recordingOrStarting: boolean };

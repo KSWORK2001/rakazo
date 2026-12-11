@@ -66,6 +66,11 @@ msgstr "{0, plural, one {# स्किल} other {# स्किल}}"
 msgid "{0, plural, one {# space} other {# spaces}}"
 msgstr "{0, plural, one {# स्पेस} other {# स्पेस}}"
 
+#. placeholder {0}: ticked.length
+#: apps/web/src/pages/settings/ExportBotsDialog.tsx
+msgid "{0, plural, one {Export # bot} other {Export # bots}}"
+msgstr "{0, plural, one {# बॉट एक्सपोर्ट करें} other {# बॉट एक्सपोर्ट करें}}"
+
 #. placeholder {0}: picked.length
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
 msgid "{0, plural, one {Import # bot} other {Import # bots}}"
@@ -1044,8 +1049,8 @@ msgid "A sandbox limits access to your computer for added security. Using {hostL
 msgstr "सैंडबॉक्स अतिरिक्त सुरक्षा के लिए आपके कंप्यूटर तक पहुँच सीमित करता है। {hostLabel} का उपयोग करने से बॉट आपकी लोकल फ़ाइलों और टूल के साथ काम कर सकते हैं।"
 
 #: apps/mobile/app/paywall.tsx
-msgid "A subscription is required to use Rakazo."
-msgstr "Rakazo का उपयोग करने के लिए सब्सक्रिप्शन ज़रूरी है।"
+msgid "A subscription is required to use Tango."
+msgstr "Tango का उपयोग करने के लिए सब्सक्रिप्शन ज़रूरी है।"
 
 #: apps/mobile/lib/bots/bot-template-copy.ts
 #: apps/web/src/components/bot-templates/bot-template-copy.ts
@@ -1275,6 +1280,10 @@ msgstr "एक और {name} जोड़ें"
 msgid "Add calendar event?"
 msgstr "कैलेंडर इवेंट जोड़ें?"
 
+#: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
+msgid "Add client"
+msgstr "क्लाइंट जोड़ें"
+
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Add credits"
@@ -1445,6 +1454,7 @@ msgstr "एडमिन"
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
+#: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: apps/web/src/lib/routines/cron.ts
 #: apps/web/src/pages/integrations/McpServerForm.tsx
@@ -1594,8 +1604,8 @@ msgid "Allow once"
 msgstr "एक बार अनुमति दें"
 
 #: apps/web/src/lib/calls/dictation.ts
-msgid "Allow Rakazo to use Speech Recognition and the microphone in System Settings."
-msgstr "सिस्टम सेटिंग्स में Rakazo को स्पीच रिकग्निशन और माइक्रोफ़ोन उपयोग करने की अनुमति दें।"
+msgid "Allow Tango to use Speech Recognition and the microphone in System Settings."
+msgstr "सिस्टम सेटिंग्स में Tango को स्पीच रिकग्निशन और माइक्रोफ़ोन उपयोग करने की अनुमति दें।"
 
 #: apps/mobile/lib/calls/call-session.ts
 #: apps/mobile/lib/composer/composer-dictation.ts
@@ -2062,10 +2072,12 @@ msgid "Authenticator key"
 msgstr "ऑथेंटिकेटर कुंजी"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
+#: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "Authorization parameters (optional)"
 msgstr "ऑथराइज़ेशन पैरामीटर (वैकल्पिक)"
 
+#: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "Authorization server"
 msgstr "प्राधिकरण सर्वर"
@@ -2378,6 +2390,8 @@ msgstr "दोनों"
 #: apps/mobile/components/vault/vault-item-sheet.tsx
 #: apps/web/src/components/vault/VaultItemAccess.tsx
 #: apps/web/src/components/vault/VaultItemDetail.tsx
+#: apps/web/src/pages/settings/ExportBotsDialog.tsx
+#: apps/web/src/pages/settings/SpaceSettingsPanel.tsx
 msgid "Bots"
 msgstr "बॉट्स"
 
@@ -2619,6 +2633,7 @@ msgstr "तस्वीरें नहीं पढ़ सकता"
 #: apps/web/src/components/ConfirmDialog.tsx
 #: apps/web/src/components/credential-providers/CredentialProvidersSection.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
+#: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
 #: apps/web/src/components/integrations/plugin-marketplace.tsx
 #: apps/web/src/components/messages/AskCard.tsx
 #: apps/web/src/components/messages/markdown-link-prompt.tsx
@@ -2943,6 +2958,10 @@ msgstr "एक इवेंट चुनें"
 msgid "Choose an MCP server"
 msgstr "एक MCP सर्वर चुनें"
 
+#: apps/web/src/pages/settings/ExportBotsDialog.tsx
+msgid "Choose at most {max} bots at a time."
+msgstr "एक बार में अधिकतम {max} बॉट चुनें।"
+
 #: apps/web/src/pages/shell/bots/use-agent-import-source.ts
 msgid "Choose at most {max} exports at a time."
 msgstr "एक बार में अधिकतम {max} एक्सपोर्ट चुनें।"
@@ -2966,12 +2985,12 @@ msgstr "फ़ोल्डर चुनें"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
 #: apps/web/src/components/billing/SubscriptionGate.tsx
-msgid "Choose how to use Rakazo"
-msgstr "चुनें कि Rakazo का उपयोग कैसे करें"
+msgid "Choose how to use Tango"
+msgstr "चुनें कि Tango का उपयोग कैसे करें"
 
 #: apps/mobile/lib/api/client-update.ts
-msgid "Choose where you installed Rakazo."
-msgstr "चुनें कि आपने Rakazo कहाँ से इंस्टॉल किया था।"
+msgid "Choose where you installed Tango."
+msgstr "चुनें कि आपने Tango कहाँ से इंस्टॉल किया था।"
 
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 msgid "Choose your {home} folder, or a backup of it."
@@ -3053,6 +3072,14 @@ msgstr "फ़िल्टर हटाएँ"
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "Clearing…"
 msgstr "साफ़ किया जा रहा है…"
+
+#: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
+msgid "Client ID"
+msgstr "क्लाइंट ID"
+
+#: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
+msgid "Client secret (optional)"
+msgstr "क्लाइंट सीक्रेट (वैकल्पिक)"
 
 #: apps/mobile/app/new-group.tsx
 #: apps/mobile/app/page.tsx
@@ -3489,8 +3516,8 @@ msgstr "अपना AI कनेक्ट करें"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/run-error.ts
-msgid "Connect your own API key in Models or choose Rakazo credits in Billing."
-msgstr "मॉडल्स में अपनी API कुंजी कनेक्ट करें या बिलिंग में Rakazo क्रेडिट चुनें।"
+msgid "Connect your own API key in Models or choose Tango credits in Billing."
+msgstr "मॉडल्स में अपनी API कुंजी कनेक्ट करें या बिलिंग में Tango क्रेडिट चुनें।"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
@@ -4154,6 +4181,11 @@ msgstr "बॉट डुप्लिकेट नहीं किया जा �
 msgid "Could not enable tools"
 msgstr "टूल सक्षम नहीं हो सके"
 
+#: apps/mobile/lib/thread/chat-export.ts
+#: apps/web/src/pages/shell/chat/chat-context-menu.tsx
+msgid "Could not export chat"
+msgstr "चैट एक्सपोर्ट नहीं हो सकी"
+
 #: apps/web/src/components/audit/AuditLog.tsx
 msgid "Could not export the log."
 msgstr "लॉग एक्सपोर्ट नहीं हो सका।"
@@ -4341,6 +4373,10 @@ msgstr "मेमोरी लोड नहीं हो सकी"
 #: apps/web/src/pages/model-settings/use-model-settings.ts
 msgid "Could not load model settings"
 msgstr "मॉडल सेटिंग्स लोड नहीं हो सकीं"
+
+#: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
+msgid "Could not load OAuth clients"
+msgstr "OAuth क्लाइंट लोड नहीं हो सके"
 
 #: apps/mobile/components/models/model-role-settings.tsx
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
@@ -4617,6 +4653,10 @@ msgstr "स्किल हटाए नहीं जा सके"
 msgid "Could not remove source"
 msgstr "स्रोत नहीं हटाया जा सका"
 
+#: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
+msgid "Could not remove the client"
+msgstr "क्लाइंट हटाया नहीं जा सका"
+
 #: apps/web/src/components/vault/VaultSettings.tsx
 msgid "Could not remove the credential"
 msgstr "क्रेडेंशियल हटाया नहीं जा सका"
@@ -4806,6 +4846,10 @@ msgstr "वह वाक् मॉडल सहेजा नहीं जा स
 #: apps/web/src/pages/settings/VoiceSettingsOverlay.tsx
 msgid "Could not save that voice"
 msgstr "वह आवाज़ सहेजी नहीं जा सकी"
+
+#: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
+msgid "Could not save the client"
+msgstr "क्लाइंट सहेजा नहीं जा सका"
 
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
 #: apps/web/src/components/vault/VaultSettings.tsx
@@ -6038,6 +6082,11 @@ msgstr "संपादित करें"
 msgid "Edit avatar"
 msgstr "अवतार संपादित करें"
 
+#. placeholder {0}: host(client.issuer)
+#: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
+msgid "Edit client for {0}"
+msgstr "{0} के लिए क्लाइंट संपादित करें"
+
 #: apps/mobile/app/(settings)/profile.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/ui/name-dialog-compose.tsx
@@ -6137,8 +6186,8 @@ msgid "Ends {day}"
 msgstr "{day} को समाप्त"
 
 #: apps/web/src/pages/shell/composer/github-star-prompt.tsx
-msgid "Enjoying Rakazo?"
-msgstr "Rakazo पसंद आ रहा है?"
+msgid "Enjoying Tango?"
+msgstr "Tango पसंद आ रहा है?"
 
 #: packages/i18n/src/user-error.ts
 msgid "Enter a password"
@@ -6363,6 +6412,7 @@ msgstr "समाप्ति तिथि"
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/components/audit/AuditLog.tsx
 #: apps/web/src/components/settings/AccountDataSettings.tsx
+#: apps/web/src/pages/settings/SpaceSettingsPanel.tsx
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
 msgid "Export"
 msgstr "एक्सपोर्ट करें"
@@ -6371,6 +6421,16 @@ msgstr "एक्सपोर्ट करें"
 msgid "Export account data"
 msgstr "खाता डेटा निर्यात करें"
 
+#: apps/web/src/pages/settings/ExportBotsDialog.tsx
+#: apps/web/src/pages/settings/SpaceSettingsPanel.tsx
+msgid "Export bots"
+msgstr "बॉट्स एक्सपोर्ट करें"
+
+#: apps/mobile/lib/thread/chat-export.ts
+#: apps/web/src/pages/shell/chat/bot-context-menu.tsx
+msgid "Export chat"
+msgstr "चैट एक्सपोर्ट करें"
+
 #: apps/web/src/components/settings/AccountDataSettings.tsx
 msgid "Export data"
 msgstr "डेटा निर्यात करें"
@@ -6378,6 +6438,11 @@ msgstr "डेटा निर्यात करें"
 #: apps/web/src/components/teach/TeachComputerOverlay.tsx
 msgid "Export this week's list from the CRM and drop it in the shared folder"
 msgstr "CRM से इस सप्ताह की सूची एक्सपोर्ट करें और उसे साझा फ़ोल्डर में डालें"
+
+#: apps/mobile/lib/thread/chat-export.ts
+#: apps/web/src/pages/shell/chat/chat-context-menu.tsx
+msgid "Exporting chat…"
+msgstr "चैट एक्सपोर्ट हो रही है…"
 
 #: apps/mobile/app/space-members.tsx
 #: apps/web/src/components/spaces/SpaceMembersSettings.tsx
@@ -6772,6 +6837,10 @@ msgstr "समूह सेटिंग्स"
 msgid "Group updates"
 msgstr "अपडेट समूहित करें"
 
+#: apps/web/src/pages/settings/ExportBotsDialog.tsx
+msgid "Groups"
+msgstr "समूह"
+
 #: packages/i18n/src/bot-removal.ts
 msgid "Groups left with fewer than two bots are deleted too, including their messages, files, and pages."
 msgstr "जिन समूहों में दो से कम बॉट बचेंगे, वे भी अपने संदेशों, फ़ाइलों और पेजों समेत डिलीट हो जाएँगे।"
@@ -6992,8 +7061,8 @@ msgstr "अपग्रेड कैसे करें"
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/web/src/components/account/SignupSurvey.tsx
-msgid "How will you use Rakazo?"
-msgstr "आप Rakazo का उपयोग कैसे करेंगे?"
+msgid "How will you use Tango?"
+msgstr "आप Tango का उपयोग कैसे करेंगे?"
 
 #: apps/mobile/components/models/compatible-endpoint-form.tsx
 msgid "http://127.0.0.1:8000/v1"
@@ -7135,8 +7204,8 @@ msgid "In use"
 msgstr "उपयोग में"
 
 #: apps/mobile/app/(settings)/model-connection.tsx
-msgid "In your browser, sign in and paste this code when asked. Then return to Rakazo."
-msgstr "अपने ब्राउज़र में साइन इन करें और पूछे जाने पर यह कोड पेस्ट करें। फिर Rakazo पर लौटें।"
+msgid "In your browser, sign in and paste this code when asked. Then return to Tango."
+msgstr "अपने ब्राउज़र में साइन इन करें और पूछे जाने पर यह कोड पेस्ट करें। फिर Tango पर लौटें।"
 
 #: apps/web/src/pages/settings/BillingSettingsPanel.tsx
 msgid "Inactive"
@@ -7870,7 +7939,7 @@ msgstr "मुख्य मॉडल"
 msgid "Make a copy"
 msgstr "कॉपी बनाएँ"
 
-#: apps/web/src/pages/shell/bots/custom-avatars-option.tsx
+#: packages/i18n/src/avatar-set-request.prompt.ts
 msgid "Make a matching set of profile pictures for every other bot in this space. Ask me what style I'd like first. Then make one picture per bot, all at once, and show me the set. Once I'm happy, set each one as that bot's picture. Keep them here so I can swap one later."
 msgstr "इस कार्यस्थान के हर दूसरे बॉट के लिए एक-दूसरे से मेल खाती प्रोफ़ाइल तस्वीरों का सेट बनाएँ। पहले मुझसे पूछें कि मुझे कौन-सी शैली पसंद है। फिर हर बॉट के लिए एक साथ एक-एक तस्वीर बनाएँ और मुझे पूरा सेट दिखाएँ। जब मैं संतुष्ट हो जाऊँ, तो हर तस्वीर को संबंधित बॉट की प्रोफ़ाइल तस्वीर के रूप में सेट करें। इन्हें यहीं रखें ताकि मैं बाद में किसी को बदल सकूँ।"
 
@@ -8009,6 +8078,10 @@ msgstr "MCP एंडपॉइंट"
 msgid "MCP events"
 msgstr "MCP इवेंट"
 
+#: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
+msgid "MCP OAuth clients"
+msgstr "MCP OAuth क्लाइंट"
+
 #: apps/mobile/components/integrations/use-custom-source-form.ts
 #: apps/web/src/pages/plugins/add-menu.tsx
 #: apps/web/src/pages/plugins/source-form.tsx
@@ -8019,6 +8092,10 @@ msgstr "MCP सर्वर"
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "MCP servers"
 msgstr "MCP सर्वर"
+
+#: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
+msgid "MCP servers that use it"
+msgstr "इसका उपयोग करने वाले MCP सर्वर"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: packages/i18n/src/thinking-level.ts
@@ -9055,8 +9132,8 @@ msgid "Not in {organizationName}. They'll only see this Space."
 msgstr "{organizationName} में नहीं हैं। वे सिर्फ़ यही कार्यस्थान देखेंगे।"
 
 #: apps/web/src/pages/shell/bots/import-status.ts
-msgid "Not in Rakazo's catalog"
-msgstr "Rakazo के कैटलॉग में नहीं"
+msgid "Not in Tango's catalog"
+msgstr "Tango के कैटलॉग में नहीं"
 
 #: apps/mobile/app/(settings)/integrations.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
@@ -9084,8 +9161,8 @@ msgid "Not on an HTTPS site"
 msgstr "HTTPS साइट पर नहीं"
 
 #: apps/web/src/pages/plugins/source-form.tsx
-msgid "Not reviewed by Rakazo. Only add it if you trust this address."
-msgstr "Rakazo द्वारा समीक्षा नहीं की गई। इसे तभी जोड़ें जब आपको इस पते पर भरोसा हो।"
+msgid "Not reviewed by Tango. Only add it if you trust this address."
+msgstr "Tango द्वारा समीक्षा नहीं की गई। इसे तभी जोड़ें जब आपको इस पते पर भरोसा हो।"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/vault.ts
@@ -9110,12 +9187,12 @@ msgstr "नहीं भेजा गया। फिर कोशिश कर�
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 #: apps/web/src/pages/shell/bots/import-status.ts
-msgid "Not supported in Rakazo"
-msgstr "Rakazo में समर्थित नहीं"
+msgid "Not supported in Tango"
+msgstr "Tango में समर्थित नहीं"
 
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
-msgid "Not used by Rakazo"
-msgstr "Rakazo इसका उपयोग नहीं करता"
+msgid "Not used by Tango"
+msgstr "Tango इसका उपयोग नहीं करता"
 
 #. js-lingui-explicit-id
 #: packages/i18n/src/plugin-catalog.ts
@@ -9398,8 +9475,8 @@ msgstr "{1} में से इमेज {0} खोलें"
 #: apps/web/src/pages/auth/JoinOrganization.tsx
 #: apps/web/src/pages/auth/Redeem.tsx
 #: apps/web/src/pages/SharedPage.tsx
-msgid "Open Rakazo"
-msgstr "Rakazo खोलें"
+msgid "Open Tango"
+msgstr "Tango खोलें"
 
 #: apps/web/src/components/models/SubscriptionSignInSteps.tsx
 msgid "Open settings"
@@ -9806,10 +9883,6 @@ msgstr "लंबित"
 msgid "Permissions"
 msgstr "अनुमतियाँ"
 
-#: apps/mobile/app/sign-in.tsx
-msgid "Persistent AI teammates that do real work"
-msgstr "स्थायी AI साथी जो असली काम करते हैं"
-
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
 msgid "Persona"
 msgstr "व्यक्तित्व"
@@ -9992,8 +10065,10 @@ msgstr "ट्रांसक्रिप्ट तैयार हो रहा
 msgid "Preview"
 msgstr "प्रीव्यू"
 
+#. placeholder {0}: file.name
 #. placeholder {0}: props.name
 #: apps/web/src/components/messages/ArtifactFileCard.tsx
+#: apps/web/src/pages/shell/composer/composer-parts.tsx
 msgid "Preview {0}"
 msgstr "{0} का प्रीव्यू"
 
@@ -10197,27 +10272,27 @@ msgstr "उद्धरण"
 #: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 #: apps/web/src/pages/shell/bots/avatar-studio-popover.tsx
-msgid "Rakazo"
-msgstr "Rakazo"
+msgid "Tango"
+msgstr "Tango"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/mobile/components/models/model-role-settings.tsx
 #: apps/web/src/pages/model-settings/ModelRoleSettings.tsx
 #: apps/web/src/pages/onboarding/use-onboarding-model.ts
-msgid "Rakazo credits"
-msgstr "Rakazo क्रेडिट"
+msgid "Tango credits"
+msgstr "Tango क्रेडिट"
 
 #: apps/mobile/lib/billing/self-hosted-support.ts
-msgid "Rakazo is free to self-host. If you'd like to support it, subscribers can email support@rakazo.com for help."
-msgstr "Rakazo को सेल्फ़-होस्ट करना मुफ़्त है। अगर आप इसका समर्थन करना चाहते हैं, तो सब्सक्राइबर मदद के लिए support@rakazo.com पर ईमेल कर सकते हैं।"
+msgid "Tango is free to self-host. If you'd like to support it, subscribers can email support@rakazo.com for help."
+msgstr "Tango को सेल्फ़-होस्ट करना मुफ़्त है। अगर आप इसका समर्थन करना चाहते हैं, तो सब्सक्राइबर मदद के लिए support@rakazo.com पर ईमेल कर सकते हैं।"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
-msgid "rakazo-shared and IDs starting with bot- are reserved for Rakazo."
-msgstr "rakazo-shared और bot- से शुरू होने वाली ID, Rakazo के लिए आरक्षित हैं।"
+msgid "rakazo-shared and IDs starting with bot- are reserved for Tango."
+msgstr "rakazo-shared और bot- से शुरू होने वाली ID, Tango के लिए आरक्षित हैं।"
 
 #: apps/mobile/app/(settings)/account.tsx
-msgid "Rate Rakazo"
-msgstr "Rakazo को रेट करें"
+msgid "Rate Tango"
+msgstr "Tango को रेट करें"
 
 #. placeholder {0}: number.format(rating)
 #: apps/mobile/components/thread/products-block.tsx
@@ -10286,8 +10361,8 @@ msgid "Recall from banks"
 msgstr "इन बैंक से याद करें"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
-msgid "Recall from this peer; save to Rakazo’s own peers."
-msgstr "इस पीयर से याद करें; Rakazo के अपने पीयर में सहेजें।"
+msgid "Recall from this peer; save to Tango’s own peers."
+msgstr "इस पीयर से याद करें; Tango के अपने पीयर में सहेजें।"
 
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 msgid "Recall only"
@@ -10442,6 +10517,7 @@ msgstr "रिडीम करें"
 msgid "Redeem a code"
 msgstr "कोड रिडीम करें"
 
+#: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "Redirect URI"
 msgstr "रीडायरेक्ट URI"
@@ -10633,6 +10709,11 @@ msgstr "एक्सेस हटाएँ?"
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "Remove change trigger"
 msgstr "बदलाव ट्रिगर हटाएँ"
+
+#. placeholder {0}: host(client.issuer)
+#: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
+msgid "Remove client for {0}"
+msgstr "{0} के लिए क्लाइंट हटाएँ"
 
 #: apps/mobile/components/routines/routine-email-trigger.tsx
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
@@ -11073,8 +11154,8 @@ msgstr "इनबॉक्स पर लौटें"
 
 #: apps/web/src/pages/integrations/ConnectionCallback.tsx
 #: apps/web/src/pages/integrations/McpOAuthCallback.tsx
-msgid "Return to Rakazo"
-msgstr "Rakazo पर लौटें"
+msgid "Return to Tango"
+msgstr "Tango पर लौटें"
 
 #. placeholder {0}: bot.name
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
@@ -11306,6 +11387,7 @@ msgstr "शनिवार"
 #: apps/web/src/components/billing/SpendingLimitSettings.tsx
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 #: apps/web/src/components/credential-providers/ProviderLogins.tsx
+#: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: apps/web/src/components/vault/VaultItemEditor.tsx
@@ -11360,6 +11442,7 @@ msgstr "वॉल्ट में सहेजें"
 
 #: apps/mobile/components/thread/ask-block.tsx
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
+#: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
 #: apps/web/src/components/messages/SecretAskCard.tsx
 #: apps/web/src/components/models/ProviderSettingsForm.tsx
 #: apps/web/src/components/teach/SkillDraftCard.tsx
@@ -11474,6 +11557,7 @@ msgid "Scheduled tasks"
 msgstr "शेड्यूल किए गए कार्य"
 
 #: apps/mobile/app/(settings)/mcp-server.tsx
+#: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
 #: apps/web/src/pages/integrations/McpServerForm.tsx
 msgid "Scopes (optional)"
 msgstr "स्कोप (वैकल्पिक)"
@@ -11787,8 +11871,8 @@ msgid "Set"
 msgstr "सेट करें"
 
 #: apps/web/src/pages/auth/Auth.tsx
-msgid "Set up Rakazo"
-msgstr "Rakazo सेट अप करें"
+msgid "Set up Tango"
+msgstr "Tango सेट अप करें"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/components/calls/CallCard.tsx
@@ -12088,8 +12172,8 @@ msgstr "{0} में फिर से साइन इन करें"
 
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/pages/auth/Auth.tsx
-msgid "Sign in to Rakazo"
-msgstr "Rakazo में साइन इन करें"
+msgid "Sign in to Tango"
+msgstr "Tango में साइन इन करें"
 
 #: apps/web/src/components/computers/ComputerDeviceSettings.tsx
 msgid "Sign in to the desktop app on a computer to let your bots use it."
@@ -12119,8 +12203,8 @@ msgid "Sign up"
 msgstr "साइन अप करें"
 
 #: apps/mobile/app/sign-in.tsx
-msgid "Sign up for Rakazo"
-msgstr "Rakazo के लिए साइन अप करें"
+msgid "Sign up for Tango"
+msgstr "Tango के लिए साइन अप करें"
 
 #: apps/web/src/pages/settings/OrganizationVaultSettings.tsx
 msgid "Sign-in button label"
@@ -12379,8 +12463,10 @@ msgid "Source"
 msgstr "स्रोत"
 
 #: apps/mobile/app/(settings)/_layout.tsx
+#: apps/mobile/app/new-bot.tsx
 #: apps/web/src/pages/settings/SettingsOverlay.tsx
 #: apps/web/src/pages/settings/UsageSettingsPanel.tsx
+#: apps/web/src/pages/shell/bots/create-bot-dialog.tsx
 #: packages/i18n/src/identity-display.ts
 msgid "Space"
 msgstr "कार्यस्थान"
@@ -12509,8 +12595,8 @@ msgid "Start the connection from your MCP client."
 msgstr "कनेक्शन अपने MCP क्लाइंट से शुरू करें।"
 
 #: apps/mobile/app/paywall.tsx
-msgid "Start using Rakazo"
-msgstr "Rakazo का उपयोग शुरू करें"
+msgid "Start using Tango"
+msgstr "Tango का उपयोग शुरू करें"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -12685,8 +12771,8 @@ msgstr "$25 / महीना में सहायता"
 
 #: apps/mobile/app/(settings)/account.tsx
 #: apps/mobile/lib/billing/self-hosted-support.ts
-msgid "Support Rakazo"
-msgstr "Rakazo का समर्थन करें"
+msgid "Support Tango"
+msgstr "Tango का समर्थन करें"
 
 #: apps/mobile/app/(settings)/model-settings.tsx
 #: apps/web/src/pages/model-settings/model-settings-panel.tsx
@@ -12824,12 +12910,12 @@ msgid "Test connection"
 msgstr "कनेक्शन का परीक्षण करें"
 
 #: apps/web/src/components/billing/CreditChoice.tsx
-msgid "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>."
-msgstr "शुरुआती उपयोगकर्ता बनने के लिए धन्यवाद। Rakazo को क्लाउड में चलाने का असली खर्च होता है, इसलिए अब यह पेड है। अगर आप <0>सेल्फ़-होस्ट</0> करते हैं तो यह अब भी मुफ़्त है।"
+msgid "Thanks for being an early user. Running Tango in the cloud has real costs, so it's now paid. It's still free if you <0>self-host</0>."
+msgstr "शुरुआती उपयोगकर्ता बनने के लिए धन्यवाद। Tango को क्लाउड में चलाने का असली खर्च होता है, इसलिए अब यह पेड है। अगर आप <0>सेल्फ़-होस्ट</0> करते हैं तो यह अब भी मुफ़्त है।"
 
 #: apps/mobile/app/paywall.tsx
-msgid "Thanks for being an early user. Running Rakazo in the cloud has real costs, so it's now paid. It's still free if you self-host."
-msgstr "शुरुआती उपयोगकर्ता बनने के लिए धन्यवाद। Rakazo को क्लाउड में चलाने का असली खर्च होता है, इसलिए अब यह पेड है। अगर आप सेल्फ़-होस्ट करते हैं तो यह अब भी मुफ़्त है।"
+msgid "Thanks for being an early user. Running Tango in the cloud has real costs, so it's now paid. It's still free if you self-host."
+msgstr "शुरुआती उपयोगकर्ता बनने के लिए धन्यवाद। Tango को क्लाउड में चलाने का असली खर्च होता है, इसलिए अब यह पेड है। अगर आप सेल्फ़-होस्ट करते हैं तो यह अब भी मुफ़्त है।"
 
 #: apps/mobile/components/bots/bot-email.tsx
 #: apps/web/src/components/BotEmailAddressField.tsx
@@ -12841,16 +12927,16 @@ msgid "That doesn’t look like a URL"
 msgstr "यह URL जैसा नहीं दिखता"
 
 #: apps/web/src/lib/bots/agent-import-errors.ts
-msgid "That isn't a bot export from Rakazo."
-msgstr "यह Rakazo का बॉट एक्सपोर्ट नहीं है।"
+msgid "That isn't a bot export from Tango."
+msgstr "यह Tango का बॉट एक्सपोर्ट नहीं है।"
 
 #: apps/web/src/lib/bots/agent-import-errors.ts
 msgid "That isn't a Grok Bot export. Paste the Bot's whole reply."
 msgstr "यह Grok बॉट एक्सपोर्ट नहीं है। बॉट का पूरा जवाब पेस्ट करें।"
 
 #: apps/mobile/lib/api/endpoint.ts
-msgid "That URL did not look like a Rakazo server"
-msgstr "वह URL Rakazo सर्वर जैसा नहीं दिखा"
+msgid "That URL did not look like a Tango server"
+msgstr "वह URL Tango सर्वर जैसा नहीं दिखा"
 
 #: apps/mobile/lib/api/endpoint.ts
 msgid "That URL is missing a host"
@@ -12993,6 +13079,10 @@ msgstr "सर्वर में कोई समस्या आई"
 msgid "The server had a problem. Try again in a moment."
 msgstr "सर्वर में कोई समस्या आई। थोड़ी देर में फिर कोशिश करें।"
 
+#: apps/web/src/components/integrations/McpDefaultClientsSettings.tsx
+msgid "The server's environment sets these clients until you add one here."
+msgstr "जब तक आप यहाँ कोई क्लाइंट नहीं जोड़ते, तब तक सर्वर का एनवायरनमेंट ये क्लाइंट सेट करता है।"
+
 #: apps/mobile/app/page-share.tsx
 #: apps/web/src/components/pages/SharePopover.tsx
 msgid "The shared link stops working"
@@ -13005,8 +13095,8 @@ msgstr "साइन-इन टोकन की समय-सीमा खत्
 
 #: apps/mobile/app/meeting-transcript.tsx
 #: apps/web/src/pages/shell/meetings/meeting-transcript.tsx
-msgid "The transcript will be removed from Rakazo."
-msgstr "ट्रांसक्रिप्ट Rakazo से हटा दिया जाएगा।"
+msgid "The transcript will be removed from Tango."
+msgstr "ट्रांसक्रिप्ट Tango से हटा दिया जाएगा।"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
@@ -13186,8 +13276,8 @@ msgid "This email already has an account. Sign in the way you did before, then l
 msgstr "इस ईमेल का पहले से एक खाता है। पहले की तरह साइन इन करें, फिर सेटिंग्स में इस साइन-इन तरीके को लिंक करें।"
 
 #: apps/web/src/lib/bots/agent-import-errors.ts
-msgid "This export is newer than Rakazo can read. Update Rakazo and try again."
-msgstr "यह एक्सपोर्ट इतना नया है कि Rakazo इसे पढ़ नहीं सकता। Rakazo अपडेट करें और फिर से कोशिश करें।"
+msgid "This export is newer than Tango can read. Update Tango and try again."
+msgstr "यह एक्सपोर्ट इतना नया है कि Tango इसे पढ़ नहीं सकता। Tango अपडेट करें और फिर से कोशिश करें।"
 
 #: apps/web/src/lib/bots/agent-import-errors.ts
 msgid "This export is too large to import."
@@ -13361,8 +13451,8 @@ msgid "This server did not request browser authorization."
 msgstr "इस सर्वर ने ब्राउज़र ऑथराइज़ेशन नहीं मांगा।"
 
 #: apps/web/src/pages/routines/routine-editor/mcp-event-fields.tsx
-msgid "This server has no events Rakazo can watch"
-msgstr "इस सर्वर में ऐसे कोई इवेंट नहीं हैं जिन पर Rakazo नज़र रख सके"
+msgid "This server has no events Tango can watch"
+msgstr "इस सर्वर में ऐसे कोई इवेंट नहीं हैं जिन पर Tango नज़र रख सके"
 
 #: apps/web/src/pages/integrations/McpServersOverlay.tsx
 msgid "This server is already connected. Disconnect it first to authorize again."
@@ -13393,8 +13483,8 @@ msgstr "इस कार्यस्थान का अपना वॉल्�
 
 #: apps/mobile/app/(settings)/model-connection.tsx
 #: apps/web/src/pages/model-settings/connection-controls.tsx
-msgid "This subscription sign-in is not available in Rakazo yet. Use a deployment credential or choose another provider."
-msgstr "यह सब्सक्रिप्शन साइन-इन अभी Rakazo में उपलब्ध नहीं है। किसी डिप्लॉयमेंट क्रेडेंशियल का उपयोग करें या दूसरा प्रोवाइडर चुनें।"
+msgid "This subscription sign-in is not available in Tango yet. Use a deployment credential or choose another provider."
+msgstr "यह सब्सक्रिप्शन साइन-इन अभी Tango में उपलब्ध नहीं है। किसी डिप्लॉयमेंट क्रेडेंशियल का उपयोग करें या दूसरा प्रोवाइडर चुनें।"
 
 #: apps/mobile/app/(settings)/bot-template.tsx
 msgid "This template is no longer available."
@@ -13510,6 +13600,10 @@ msgstr "टोकन"
 #: apps/web/src/pages/shell/chat/bot-context-menu.tsx
 msgid "Tomorrow"
 msgstr "कल"
+
+#: apps/web/src/pages/settings/ExportBotsDialog.tsx
+msgid "Too large to export: {tooLarge}."
+msgstr "एक्सपोर्ट करने के लिए बहुत बड़े: {tooLarge}।"
 
 #: apps/mobile/lib/api/user-error.ts
 msgid "Too many attempts. Try again in a few minutes."
@@ -13708,6 +13802,7 @@ msgstr "फिर से कोशिश करें"
 #: apps/mobile/lib/composer/composer-dictation.ts
 #: apps/mobile/lib/inbox/use-inbox-chat-actions.ts
 #: apps/mobile/lib/settings/approval-settings.ts
+#: apps/mobile/lib/thread/chat-export.ts
 #: apps/mobile/lib/thread/send/thread-send.ts
 #: apps/mobile/lib/thread/thread-read.ts
 #: apps/mobile/lib/thread/thread-voice.ts
@@ -13900,8 +13995,8 @@ msgid "Update progress"
 msgstr "अपडेट की प्रगति"
 
 #: apps/web/src/lib/integrations/meeting-calendar-connect.ts
-msgid "Update Rakazo to connect your calendar from the desktop app."
-msgstr "डेस्कटॉप ऐप से अपना कैलेंडर कनेक्ट करने के लिए Rakazo अपडेट करें।"
+msgid "Update Tango to connect your calendar from the desktop app."
+msgstr "डेस्कटॉप ऐप से अपना कैलेंडर कनेक्ट करने के लिए Tango अपडेट करें।"
 
 #: apps/mobile/lib/api/client-update.ts
 #: apps/web/src/lib/platform/client-update.ts
@@ -14081,8 +14176,8 @@ msgstr "पासवर्ड के लिए सुरक्षित इन�
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx
-msgid "Use Rakazo credits"
-msgstr "Rakazo क्रेडिट उपयोग करें"
+msgid "Use Tango credits"
+msgstr "Tango क्रेडिट उपयोग करें"
 
 #: apps/mobile/components/settings/space-bots-model.tsx
 msgid "Use space default"
@@ -14376,8 +14471,8 @@ msgstr "फिर से स्वागत है"
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/sign-in.tsx
 #: apps/web/src/components/account/SignupSurvey.tsx
-msgid "Welcome to Rakazo"
-msgstr "Rakazo में आपका स्वागत है"
+msgid "Welcome to Tango"
+msgstr "Tango में आपका स्वागत है"
 
 #: apps/web/src/pages/shell/create-delete-dialogs.tsx
 msgid "What about its memories?"
@@ -14389,8 +14484,8 @@ msgstr "यह स्पेस क्या उपयोग कर सकता 
 
 #: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/web/src/components/account/SignupSurvey.tsx
-msgid "What do you most want Rakazo to help with?"
-msgstr "आप Rakazo से सबसे ज़्यादा किसमें मदद चाहते हैं?"
+msgid "What do you most want Tango to help with?"
+msgstr "आप Tango से सबसे ज़्यादा किसमें मदद चाहते हैं?"
 
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 msgid "What do you want me on first?"
@@ -14801,6 +14896,10 @@ msgstr "आपके स्किल"
 #: apps/web/src/components/billing/ModelCredits.tsx
 msgid "Your subscription or API key"
 msgstr "आपका सब्सक्रिप्शन या API कुंजी"
+
+#: apps/mobile/app/sign-in.tsx
+msgid "Your team of AI bots"
+msgstr "AI बॉट्स की आपकी टीम"
 
 #: apps/mobile/app/(settings)/billing.tsx
 #: apps/web/src/components/billing/ModelCredits.tsx

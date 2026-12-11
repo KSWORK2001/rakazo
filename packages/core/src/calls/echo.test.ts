@@ -25,6 +25,16 @@ describe("isEchoOfSpeech", () => {
     ).toBe(false);
   });
 
+  it("catches a long reply the microphone heard as one line", () => {
+    const reply =
+      "Your flight is booked for Friday morning, and I sent the confirmation to your email with the seat details";
+    expect(isEchoOfSpeech(reply.replace(/,/g, ""), reply)).toBe(true);
+    expect(isEchoOfSpeech(`${reply} wait can you change it to Saturday instead`, reply, 0.4)).toBe(
+      false,
+    );
+    expect(isEchoOfSpeech(`${reply} stop stop`, reply, 0.4)).toBe(false);
+  });
+
   it("drops a looser overlap only at the playback threshold", () => {
     expect(isEchoOfSpeech("I am here what about that", SPOKEN)).toBe(false);
     expect(isEchoOfSpeech("I am here what about that", SPOKEN, 0.4)).toBe(true);

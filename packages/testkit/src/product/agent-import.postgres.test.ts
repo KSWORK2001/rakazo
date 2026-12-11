@@ -973,7 +973,7 @@ describeIntegration("agent import", () => {
   });
 
   it("imports a Rakazo bot's export alone and in a retried batch, as the client sends it", async () => {
-    const cookie = await signup(app, `import-rakazo-${stamp}@rakazo.test`, "Rakazo User");
+    const cookie = await signup(app, `import-rakazo-${stamp}@rakazo.test`, "Tango User");
     const instructions =
       "\n# Persona\r\n\r\nWarm and brief.  \r\n\r\nCheck the forecast first.\n\n";
     // Shaped as export.bot returns it; the client keeps neither files nor history.

@@ -3,17 +3,16 @@ import { app, dialog, Menu } from "electron";
 import { desktop } from "../desktop-state.js";
 import { desktopLocale, t } from "../i18n.js";
 import {
-  destroySetupWindow,
   isSetupSaveInProgress,
   leftBehindStopSettled,
   showSetupWindow,
-  switchToSavedServer,
 } from "../setup/setup-window.js";
 import type { createLocalComputerChoice } from "../this-computer/local-settings.js";
 import { quitAndStopBotsItem } from "../this-computer/stop-local-stack.js";
 import { updaterSupport } from "../updates/auto-update.js";
 import { remoteServerOrigin } from "./app-window.js";
 import { revealSecondInstanceWindow, secondInstanceWindow } from "./second-instance.js";
+import { switchServer } from "./server-switch.js";
 
 let menuUpdateCheck: Promise<void> | null = null;
 /** Works before sign-in, unlike the settings section, and answers with native alerts. */
@@ -39,7 +38,7 @@ async function runMenuUpdateCheck() {
   if (state.phase === "available" || state.phase === "downloading") {
     // Say so now: the download can take minutes, and the menu click has no other answer.
     const downloading = alert({
-      message: t("Downloading Rakazo {version}…", { version: state.availableVersion ?? "" }),
+      message: t("Downloading Tango {version}…", { version: state.availableVersion ?? "" }),
     });
     state = await desktop.desktopUpdater.download();
     // The result waits for that alert, so the two never show at once.
@@ -47,7 +46,7 @@ async function runMenuUpdateCheck() {
   }
   if (state.phase === "ready") {
     const { response } = await alert({
-      message: t("Rakazo {version} is ready to install.", {
+      message: t("Tango {version} is ready to install.", {
         version: state.availableVersion ?? "",
       }),
       buttons: [t("Restart"), t("Later")],
@@ -73,7 +72,7 @@ async function runMenuUpdateCheck() {
     });
   } else if (state.phase === "idle") {
     await alert({
-      message: t("Rakazo is up to date."),
+      message: t("Tango is up to date."),
       detail: t("Version {version}", { version: state.currentVersion }),
     });
   }
@@ -150,7 +149,7 @@ function changeServerMenuItem(
     },
   };
   if (saved.length === 0) {
-    return { id: "change-rakazo-server", label: t("Change Rakazo Server…"), ...openSetup };
+    return { id: "change-rakazo-server", label: t("Change Tango Server…"), ...openSetup };
   }
   return {
     id: "change-rakazo-server",
@@ -165,21 +164,8 @@ function changeServerMenuItem(
         label: new URL(server.serverUrl).host,
         type: "radio" as const,
         checked: false,
-        click: () => {
-          const setupWasOpen = desktop.setupWindow !== null && !desktop.setupWindow.isDestroyed();
-          void switchToSavedServer(server).then((result) => {
-            // A radio item checks itself when clicked; the rebuilt menu shows where the app is.
-            rebuildMenu();
-            if (result.ok) return;
-            // Setup would show the server still in use; the failure belongs to the one picked.
-            if (!setupWasOpen) destroySetupWindow();
-            void dialog.showMessageBox({
-              type: "warning",
-              message: new URL(server.serverUrl).host,
-              detail: result.error ?? "",
-            });
-          });
-        },
+        // A radio item checks itself when clicked; the rebuilt menu shows where the app is.
+        click: () => void switchServer(server, rebuildMenu),
       })),
       { type: "separator" },
       { label: t("Add Server…"), ...openSetup },

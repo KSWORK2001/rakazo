@@ -39,6 +39,13 @@ function setup(approvedRows: (typeof approved)[] = [], pluginRepoFetcher?: Plugi
     } as never,
     pluginMarketplaceRead: read,
     pluginRepoFetcher,
+    // Plugin servers are not reachable offline.
+    mcpOAuth: {
+      inspectOAuthRequirements: async () => ({
+        oauthClientRequired: false,
+        authorizationServer: null,
+      }),
+    } as never,
     env: {
       webOrigin: "http://localhost:5173",
       defaultProvider: "fake",
@@ -73,7 +80,7 @@ describe("marketplace RPC", () => {
     const { client } = setup([approved]);
     const result = await client(actor).marketplace.catalog({ query: "notes" });
     expect(result.entries.map((row) => [row.registry, row.description])).toEqual([
-      ["Rakazo", "Reviewed notes."],
+      ["Tango", "Reviewed notes."],
       ["Cursor", ""],
     ]);
   });

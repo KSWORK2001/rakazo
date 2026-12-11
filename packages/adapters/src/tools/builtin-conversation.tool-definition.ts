@@ -165,7 +165,7 @@ export const conversationTools: ConnectorTool[] = [
     name: "message_user",
     // Read lazily: the cap comes from process.env, which may be filled after import.
     get description() {
-      return `Post a short progress update to the user in this chat immediately. Does not end your turn. Use sparingly during long work for high-signal beats (what you are checking, then a result). Do not dump tool logs, thinking, or a play-by-play of every call. HARD LIMIT: cut off silently at ${messageUserMaxLength()} characters, so never put your final answer, a report, or any long-form content here \u2014 it will arrive mangled and the user will never see the rest. Always write your complete final answer in your normal reply, not here.`;
+      return `Send a short message to the user in this chat now. Does not end your turn. Never send tool logs, thinking, or a play-by-play of your calls. HARD LIMIT: cut off silently at ${messageUserMaxLength()} characters, so never put a report or any long-form content here \u2014 it will arrive mangled and the user will never see the rest.`;
     },
     get inputSchema() {
       return {
@@ -174,8 +174,7 @@ export const conversationTools: ConnectorTool[] = [
           message: {
             type: "string",
             maxLength: messageUserMaxLength(),
-            description:
-              "Short user-visible update, not the final answer \u2014 longer text is silently truncated.",
+            description: "Short message the user sees \u2014 longer text is silently truncated.",
           },
         },
         required: ["message"],
@@ -267,7 +266,7 @@ export const conversationTools: ConnectorTool[] = [
   {
     name: "save_page",
     description:
-      'Save a page the user opens from the chat: a dashboard, report, tracker or comparison. Pass the page as JSX source written against the Rakazo page kit; call with {"help": true} first for the kit guide. Problems come back with line numbers and nothing is saved. To change a page, pass its pageId with edits (applied together, or not at all) or full source; pass only pageId to read its current source. A result with sharedByLink is a page the user shared: anyone with its link sees each save at once. A read also returns readerState: what the user set on the page controls that save.',
+      'Save a page the user opens from the chat: a dashboard, report, tracker or comparison. Pass the page as JSX source written against the Tango page kit; call with {"help": true} first for the kit guide. Problems come back with line numbers and nothing is saved. To change a page, pass its pageId with edits (applied together, or not at all) or full source; pass only pageId to read its current source. A result with sharedByLink is a page the user shared: anyone with its link sees each save at once. A read also returns readerState: what the user set on the page controls that save.',
     inputSchema: {
       type: "object",
       properties: {

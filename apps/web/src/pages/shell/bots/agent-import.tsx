@@ -346,7 +346,7 @@ export function AgentImportForm({
             />
           ))}
           <OriginCard
-            name={t`Rakazo`}
+            name={t`Tango`}
             color={ORIGIN_COLORS[AGENT_IMPORT_ASSISTANTS.length]!}
             onClick={() => setOrigin("rakazo")}
           />
@@ -517,7 +517,7 @@ export function AgentImportForm({
           {origin === "another" ? (
             <Trans>Another assistant</Trans>
           ) : origin === "rakazo" ? (
-            <Trans>Rakazo</Trans>
+            <Trans>Tango</Trans>
           ) : (
             (assistantName ?? <Trans>Import an agent</Trans>)
           )}

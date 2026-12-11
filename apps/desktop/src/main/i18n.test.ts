@@ -26,12 +26,12 @@ import { readUiLocale, writeUiLocale } from "./setup/setup-store.js";
 const srcDir = path.resolve(import.meta.dirname, "..");
 /** Product and vendor names the setup page shows as they are. */
 const UNTRANSLATED = new Set([
-  "Rakazo",
-  "Rakazo Cloud",
+  "Tango",
+  "Tango Cloud",
   "Docker Desktop",
   "OrbStack",
   "Docker Engine",
-  "https://rakazo.example.com",
+  "https://tango.example.com",
 ]);
 
 /** Literal `t("…")` ids; the formatter keeps every string double-quoted. */
@@ -74,9 +74,11 @@ describe("desktop language", () => {
     [null, "th-TH", "th"],
     ["vi", "en-US", "vi"],
     [null, "vi-VN", "vi"],
-    // The app offers languages the desktop has no catalog for yet; those read English.
-    ["it", "es-CL", "en"],
-    [null, "it-IT", "en"],
+    ["it", "en-US", "it"],
+    [null, "it-IT", "it"],
+    // A language the desktop has no catalog for reads English.
+    ["sv", "es-CL", "en"],
+    [null, "sv-SE", "en"],
     [null, undefined, "en"],
   ] as const)("resolves reported %s on a %s system to %s", (reported, system, expected) => {
     expect(resolveDesktopLocale(reported, system)).toBe(expected);
@@ -85,8 +87,8 @@ describe("desktop language", () => {
   it("starts in the saved language, ignoring a saved value that is not a language tag", () => {
     expect(startDesktopLocale("es-MX", "en-US")).toBe("es");
     expect(t("Check for Updates…")).toBe("Buscar actualizaciones…");
-    expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
-      "Rakazo 1.2.0 está listo para instalarse.",
+    expect(t("Tango {version} is ready to install.", { version: "1.2.0" })).toBe(
+      "Tango 1.2.0 está listo para instalarse.",
     );
     expect(desktopMessages()).toBe(ES_MESSAGES);
 
@@ -99,8 +101,8 @@ describe("desktop language", () => {
     expect(startDesktopLocale("pl-PL", "en-US")).toBe("pl");
     expect(desktopMessages()).toBe(PL_MESSAGES);
     expect(t("Check for Updates…")).toBe("Sprawdź aktualizacje…");
-    expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
-      "Rakazo 1.2.0 jest gotowe do zainstalowania.",
+    expect(t("Tango {version} is ready to install.", { version: "1.2.0" })).toBe(
+      "Tango 1.2.0 jest gotowe do zainstalowania.",
     );
   });
 
@@ -108,8 +110,8 @@ describe("desktop language", () => {
     expect(startDesktopLocale("th-TH", "en-US")).toBe("th");
     expect(desktopMessages()).toBe(TH_MESSAGES);
     expect(t("Check for Updates…")).toBe("ตรวจสอบการอัปเดต…");
-    expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
-      "Rakazo 1.2.0 พร้อมติดตั้งแล้ว",
+    expect(t("Tango {version} is ready to install.", { version: "1.2.0" })).toBe(
+      "Tango 1.2.0 พร้อมติดตั้งแล้ว",
     );
   });
 
@@ -117,8 +119,8 @@ describe("desktop language", () => {
     expect(startDesktopLocale("vi-VN", "en-US")).toBe("vi");
     expect(desktopMessages()).toBe(VI_MESSAGES);
     expect(t("Check for Updates…")).toBe("Kiểm tra cập nhật…");
-    expect(t("Rakazo {version} is ready to install.", { version: "1.2.0" })).toBe(
-      "Rakazo 1.2.0 đã sẵn sàng để cài.",
+    expect(t("Tango {version} is ready to install.", { version: "1.2.0" })).toBe(
+      "Tango 1.2.0 đã sẵn sàng để cài.",
     );
   });
 
@@ -149,9 +151,9 @@ describe("desktop language", () => {
     await handle(event, "es-MX");
     expect(save).toHaveBeenCalledTimes(2);
 
-    await handle(event, "it");
+    await handle(event, "sv");
     expect(desktopLocale()).toBe("en");
-    expect(save).toHaveBeenLastCalledWith("it");
+    expect(save).toHaveBeenLastCalledWith("sv");
     expect(onChange).toHaveBeenCalledTimes(2);
   });
 

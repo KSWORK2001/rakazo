@@ -57,6 +57,16 @@ export function parseSayVoices(output: string): VoiceInfo[] {
   return voices.sort((left, right) => rank(left) - rank(right));
 }
 
+/** A voice saved by its short name, like `say -v Tara`, is the one installed voice listed as "Tara (…)". */
+function installedVoiceId(voices: VoiceInfo[], voiceId: string): string | undefined {
+  if (voices.some((voice) => voice.id === voiceId)) return voiceId;
+  // `say -v ?` can list one voice twice, so count distinct names.
+  const named = new Set(
+    voices.map((voice) => voice.id).filter((id) => id.startsWith(`${voiceId} (`)),
+  );
+  return named.size === 1 ? [...named][0] : undefined;
+}
+
 /** `say` reads `[[…]]` as embedded commands; replies are spoken as plain text. */
 function plainSpeech(text: string): string {
   return text.replace(/\[(?=\[)/g, "[ ");
@@ -94,24 +104,13 @@ export class MacOsVoiceProvider implements VoiceProvider {
     const text = request.text.trim();
     if (!text) throw new Error("Nothing to speak.");
     if (text.length > MAX_SPEAK_CHARS) throw new Error("That utterance is too long to speak.");
-    const voices = await this.installedVoices();
-    if (!voices.some((voice) => voice.id === request.voiceId)) {
-      throw new Error("That voice is not installed on this Mac.");
-    }
+    const voiceId = installedVoiceId(await this.installedVoices(), request.voiceId);
+    if (!voiceId) throw new Error("That voice is not installed on this Mac.");
     const dir = await mkdtemp(join(tmpdir(), "rakazo-say-"));
     try {
       const file = join(dir, "speech.wav");
       await this.run(
-        [
-          "-v",
-          request.voiceId,
-          "--file-format=WAVE",
-          "--data-format=LEI16@22050",
-          "-o",
-          file,
-          "-f",
-          "-",
-        ],
+        ["-v", voiceId, "--file-format=WAVE", "--data-format=LEI16@22050", "-o", file, "-f", "-"],
         {
           input: plainSpeech(text),
           signal: request.signal ?? context.signal,

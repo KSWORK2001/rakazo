@@ -144,6 +144,7 @@ import {
 } from "./windows/app-window.js";
 import { DEEP_LINK_SCHEME } from "./windows/deep-link.js";
 import { registerDeepLinkHandlers } from "./windows/second-instance.js";
+import { registerServerIpc } from "./windows/server-switch.js";
 import { registerWindowControls } from "./windows/window-controls.js";
 import { isMcpOAuthServerId, mcpOAuthPartition } from "./windows/window-open.js";
 
@@ -169,10 +170,9 @@ const updaterEnvironment = {
 let hostScreen: HostScreen | undefined;
 markOnce("rk:main:module-evaluated");
 chooseLinuxKeyring();
-if (PERFORMANCE_USER_DATA) {
-  app.setPath("userData", PERFORMANCE_USER_DATA);
-  app.setPath("sessionData", path.join(PERFORMANCE_USER_DATA, "session"));
-}
+// The app's display name changed; its data stays in the folder named for the original one.
+app.setPath("userData", PERFORMANCE_USER_DATA || path.join(app.getPath("appData"), "Rakazo"));
+if (PERFORMANCE_USER_DATA) app.setPath("sessionData", path.join(PERFORMANCE_USER_DATA, "session"));
 app.once("will-finish-launching", () => markOnce("rk:main:will-finish-launching"));
 app.once("ready", () => markOnce("rk:main:ready"));
 // Includes fresh partitions and popup-created sessions, before they load remote content.
@@ -231,7 +231,7 @@ async function probeServer(
         ok: false,
         status: response.status,
         url,
-        error: t("That address redirects elsewhere. Enter the final Rakazo server address."),
+        error: t("That address redirects elsewhere. Enter the final Tango server address."),
       };
     }
     if (!response.ok) {
@@ -248,7 +248,7 @@ async function probeServer(
         ok: false,
         status: response.status,
         url,
-        error: t("That address did not respond like a Rakazo server."),
+        error: t("That address did not respond like a Tango server."),
       };
     }
     return {
@@ -277,7 +277,7 @@ async function offerDockerMove(userStackDir: string): Promise<StackChoice> {
     return "docker";
   const options: Electron.MessageBoxOptions = {
     type: "question",
-    message: t("Run Rakazo without Docker?"),
+    message: t("Run Tango without Docker?"),
     detail: t("Your bots and data move over. Docker is stopped, not removed."),
     buttons: [t("Move"), t("Keep Docker")],
     defaultId: 0,
@@ -613,17 +613,15 @@ app.whenReady().then(async () => {
       const options: Electron.MessageBoxOptions = {
         type: "info",
         title: t("Mac app control"),
-        message: readyForRestart
-          ? t("Restart Rakazo to finish setup")
-          : t("Set up Mac app control"),
+        message: readyForRestart ? t("Restart Tango to finish setup") : t("Set up Mac app control"),
         detail: readyForRestart
           ? undefined
           : t(
-              "Commands already work. To use apps, allow Accessibility and Screen Recording for Rakazo in System Settings, then restart Rakazo.",
+              "Commands already work. To use apps, allow Accessibility and Screen Recording for Tango in System Settings, then restart Tango.",
             ),
         buttons: readyForRestart
-          ? [t("Restart Rakazo"), t("Not Now")]
-          : [t("Open System Settings"), t("Restart Rakazo"), t("Not Now")],
+          ? [t("Restart Tango"), t("Not Now")]
+          : [t("Open System Settings"), t("Restart Tango"), t("Not Now")],
         defaultId: 0,
         cancelId: readyForRestart ? 1 : 2,
         noLink: true,
@@ -894,9 +892,7 @@ app.whenReady().then(async () => {
   handleIpc("desktop.passkeys.rpIds", () => passkeyRpIds);
   registerPageApps(userDataDir);
   handleIpc("desktop.monitoring.enabled", () => reportsErrors);
-  handleIpc("desktop.server.change", () => {
-    showSetupWindow();
-  });
+  registerServerIpc(() => installApplicationMenu());
   registerWindowControls();
   const updateState = () => desktop.desktopUpdater.state();
   handleIpc("desktop.update.state", updateState, updateState);

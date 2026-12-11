@@ -7,6 +7,8 @@ import { es } from "./locales/es.js";
 import { fr } from "./locales/fr.js";
 import { he } from "./locales/he.js";
 import { hi } from "./locales/hi.js";
+import { id } from "./locales/id.js";
+import { it } from "./locales/it.js";
 import { ja } from "./locales/ja.js";
 import { ko } from "./locales/ko.js";
 import { nl } from "./locales/nl.js";
@@ -35,6 +37,8 @@ export const PAGE_LOCALES = [
   "fr",
   "he",
   "hi",
+  "id",
+  "it",
   "ja",
   "ko",
   "nl",
@@ -56,6 +60,8 @@ export const PAGE_MESSAGES: Record<PageLocale, Messages> = {
   fr,
   he,
   hi,
+  id,
+  it,
   ja,
   ko,
   nl,

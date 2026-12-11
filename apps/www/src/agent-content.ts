@@ -7,7 +7,7 @@ export const AGENT_DISCOVERY_LINKS =
 
 const home = getHomeCopy("en");
 
-export const HOME_MARKDOWN = `# Rakazo
+export const HOME_MARKDOWN = `# Tango
 
 ${home.hero.eyebrow}
 
@@ -29,6 +29,10 @@ ${HOME_CHANNELS.map((channel) => `- ${channel.name}${channel.selfHosted ? ` (${h
 
 ${HOME_FEATURE_KINDS.map((kind) => `- **${home.features.items[kind].title}:** ${home.features.items[kind].body}`).join("\n")}
 
+## ${home.security.heading}
+
+${home.security.items.map((item) => `- **${item.title}:** ${item.body}`).join("\n")}
+
 ## ${home.testimonials.heading}
 
 ${home.testimonials.items.map((item) => `> ${item.quote}\n>\n> — ${item.attribution}`).join("\n\n")}
@@ -37,9 +41,7 @@ ${home.testimonials.items.map((item) => `> ${item.quote}\n>\n> — ${item.attrib
 
 ${home.selfHost.copy}
 
-${home.selfHost.features.map((feature) => `- **${feature.title}:** ${feature.body}`).join("\n")}
-
-${home.selfHost.worksWith}: ${HOME_MODEL_PROVIDERS.join(", ")}.
+${home.models.heading}: ${HOME_MODEL_PROVIDERS.join(", ")}.
 
 ## ${home.openSource.heading}
 
@@ -76,7 +78,7 @@ ${home.cta.copy}
 - [Voice providers for AI agents](https://rakazo.com/voice-providers/)
 - [Blog](https://rakazo.com/blog/)
 - [Grok Bot alternatives](https://rakazo.com/grok-bot-alternative/)
-- [Pricing](https://rakazo.com/pricing/): free to self-host, or hosted with your own model or Rakazo credits.
+- [Pricing](https://rakazo.com/pricing/): free to self-host, or hosted with your own model or Tango credits.
 - [Enterprise](https://rakazo.com/enterprise/): SSO, SCIM, audit log, encryption at rest, and approval rules on your own infrastructure.
 - [Download](https://rakazo.com/download/): desktop, mobile, and web apps.
 - [About](https://rakazo.com/about/)
@@ -89,7 +91,7 @@ ${home.cta.copy}
 
 export const NOT_FOUND_MARKDOWN = `# Page not found
 
-The requested Rakazo page does not exist.
+The requested Tango page does not exist.
 
 - [Agent instructions](https://rakazo.com/llms.txt)
 - [Site map](https://rakazo.com/sitemap-index.xml)

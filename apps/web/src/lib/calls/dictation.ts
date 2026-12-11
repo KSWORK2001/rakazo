@@ -323,13 +323,6 @@ export class Dictation {
     this.requestCallId = opts.callId;
     const mine = this.token;
     const spaceId = selectedSpaceId();
-    if (opts.autoLanguage && opts.transcribe === false) {
-      this.set({
-        ...IDLE,
-        error: t`Connect a voice provider that transcribes, or turn off automatic language detection in Voice settings.`,
-      });
-      return;
-    }
     this.onFinal = opts.onFinal;
     this.mode = opts.mode;
     this.set({ status: "listening", transcript: "" });
@@ -430,7 +423,7 @@ export class Dictation {
         error:
           // macOS asks only once; after a refusal, only System Settings can allow it again.
           code === "not-allowed" && desktopBridge()?.speech
-            ? t`Allow Rakazo to use Speech Recognition and the microphone in System Settings.`
+            ? t`Allow Tango to use Speech Recognition and the microphone in System Settings.`
             : code
               ? t`Dictation failed: ${code}`
               : t`Dictation failed.`,

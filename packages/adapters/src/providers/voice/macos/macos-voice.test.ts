@@ -112,6 +112,37 @@ describe("MacOsVoiceProvider", () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
+  it("speaks a voice saved by its short name with its installed name", async () => {
+    const { run, provider } = fakeSay();
+    await provider.synthesize({ text: "Hi", voiceId: "Eddy", apiKey: "macos" }, ctx);
+    expect(run.mock.calls[1]?.[0].slice(0, 2)).toEqual(["-v", "Eddy (English (US))"]);
+  });
+
+  it("speaks a short name whose voice say lists twice", async () => {
+    const tara = "Tara (English (India)) en_IN    # Hello!";
+    const run = vi.fn<SayRunner>(async (args) => {
+      if (args[1] === "?") return `${tara}\n${tara}`;
+      const output = args[args.indexOf("-o") + 1];
+      if (output) await writeFile(output, WAV);
+      return "";
+    });
+    const provider = new MacOsVoiceProvider(run, {});
+    await provider.synthesize({ text: "Hi", voiceId: "Tara", apiKey: "macos" }, ctx);
+    expect(run.mock.calls[1]?.[0].slice(0, 2)).toEqual(["-v", "Tara (English (India))"]);
+  });
+
+  it("refuses a short name that matches several installed voices", async () => {
+    const run = vi.fn<SayRunner>(
+      async () =>
+        "Tara (English (India)) en_IN    # Hello!\nTara (Enhanced)        en_IN    # Hello!",
+    );
+    const provider = new MacOsVoiceProvider(run, {});
+    await expect(
+      provider.synthesize({ text: "Hi", voiceId: "Tara", apiKey: "macos" }, ctx),
+    ).rejects.toThrow("That voice is not installed on this Mac.");
+    expect(run).toHaveBeenCalledTimes(1);
+  });
+
   it("refuses empty and over-long text", async () => {
     const { run, provider } = fakeSay();
     await expect(

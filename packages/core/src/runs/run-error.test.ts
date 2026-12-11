@@ -576,6 +576,15 @@ describe("normalizeRunError", () => {
       });
     });
 
+    it("keeps the advice on a run saved before the product was renamed", () => {
+      const saved = "Connect your own API key in Models or choose Rakazo credits in Billing.";
+      expect(normalizeRunError(saved)).toEqual({
+        summary: saved,
+        details: saved,
+        recovery: "connection",
+      });
+    });
+
     it("sends a model credits cannot price to the member's own connection", () => {
       expect(normalizeRunError(MODEL_UNPRICED_FOR_CREDITS_ERROR)).toEqual({
         summary: MODEL_UNPRICED_FOR_CREDITS_ERROR,

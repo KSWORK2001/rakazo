@@ -5,13 +5,13 @@ describe("pageAppShortcut", () => {
   it("starts Rakazo as the app under the app's own identity and icon", () => {
     expect(
       pageAppShortcut({
-        executable: "C:\\Programs\\rakazo\\Rakazo.exe",
+        executable: "C:\\Programs\\rakazo\\Tango.exe",
         appId: "App_1",
         icon: "C:\\Data\\Rakazo Apps\\App_1\\icon.ico",
         title: "Deal Tracker",
       }),
     ).toEqual({
-      target: "C:\\Programs\\rakazo\\Rakazo.exe",
+      target: "C:\\Programs\\rakazo\\Tango.exe",
       args: "--page-app=App_1",
       appUserModelId: "dev.rakazo.page-app.app-1",
       icon: "C:\\Data\\Rakazo Apps\\App_1\\icon.ico",

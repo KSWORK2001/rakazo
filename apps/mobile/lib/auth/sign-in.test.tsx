@@ -169,6 +169,13 @@ vi.mock("./api-auth", () => ({
   signInWithCode: vi.fn(),
   signUp: vi.fn(),
 }));
+vi.mock("../api/api-server", () => ({ switchAccount: vi.fn() }));
+vi.mock("../api/server-headers", () => ({ serverHeaders: () => ({}) }));
+const noParkedAccounts: never[] = [];
+vi.mock("../api/server-sessions", () => ({
+  parkedAccounts: () => noParkedAccounts,
+  subscribeParkedAccounts: () => () => undefined,
+}));
 vi.mock("../composer/incoming-share", () => ({ hasIncomingShare: () => route.waiting }));
 vi.mock("./sso", () => ({ continueWithSso: vi.fn() }));
 vi.mock("./passkey", () => ({ passkeysAvailable: vi.fn(), signInWithPasskey: vi.fn() }));
@@ -243,7 +250,7 @@ it.each(["in", "up"])("offers a provider before the email form in %s mode", asyn
   expect(input("Email")).toBeNull();
   expect(button("Continue with Example")).toBeDefined();
   expect(button("Continue with email")).toBeDefined();
-  expect(host.textContent).toContain("Welcome to Rakazo");
+  expect(host.textContent).toContain("Welcome to Tango");
   expect(host.textContent).not.toContain("account?");
   await press("Continue with email");
   expect(input("Email")).not.toBeNull();

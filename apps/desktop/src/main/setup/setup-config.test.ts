@@ -66,7 +66,7 @@ describe("server address normalization", () => {
   });
 
   it.each(["", "   ", "not a url", "ftp://example.com", "file:///etc/passwd", "http://"])(
-    "rejects an address that cannot reach a Rakazo server (%s)",
+    "rejects an address that cannot reach a Tango server (%s)",
     (value) => {
       expect(normalizeServerUrl(value)).toBeNull();
     },

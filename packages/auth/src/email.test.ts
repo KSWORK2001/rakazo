@@ -122,15 +122,16 @@ describe("email languages", () => {
   it("writes in the saved app language, else the asking browser's, else English", () => {
     expect(emailLocale("es", headers("de-DE,de;q=0.9"))).toBe("es");
     expect(emailLocale(null, headers("es-CL,es;q=0.9,en;q=0.8"))).toBe("es");
-    expect(emailLocale(undefined, headers("it-IT"))).toBe("en");
-    expect(emailLocale("it", headers("es-ES"))).toBe("en");
-    expect(emailLocale(null, headers("it-IT,es;q=0.9"))).toBe("es");
+    expect(emailLocale(undefined, headers("sv-SE"))).toBe("en");
+    expect(emailLocale("sv", headers("es-ES"))).toBe("en");
+    expect(emailLocale(null, headers("sv-SE,es;q=0.9"))).toBe("es");
+    expect(emailLocale(null, headers("it-IT,es;q=0.9"))).toBe("it");
     expect(emailLocale(null, headers("en-US,es;q=0.9"))).toBe("en");
     expect(emailLocale(null, headers("*"))).toBe("en");
     expect(emailLocale(null, null)).toBe("en");
     expect(emailLocale("pl-PL", headers("es-ES,es;q=0.9"))).toBe("pl");
     expect(emailLocale(null, headers("pl-PL,pl;q=0.9,en;q=0.8"))).toBe("pl");
-    expect(emailLocale(null, headers("it-IT,pl;q=0.9,en;q=0.8"))).toBe("pl");
+    expect(emailLocale(null, headers("sv-SE,pl;q=0.9,en;q=0.8"))).toBe("pl");
     expect(emailLocale(null, headers("en-US,pl;q=0.9"))).toBe("en");
   });
 
@@ -139,7 +140,7 @@ describe("email languages", () => {
     expect(emailLocale(null, headers("de;q=0.1,es;q=0.9"))).toBe("es");
     expect(emailLocale(null, headers("de;q=0.5,fr"))).toBe("fr");
     expect(emailLocale(null, headers("fr;q=0.8,de;q=0.8"))).toBe("fr");
-    expect(emailLocale(null, headers("it;q=1,ES-cl;Q=0.9,en;q=0.8"))).toBe("es");
+    expect(emailLocale(null, headers("sv;q=1,ES-cl;Q=0.9,en;q=0.8"))).toBe("es");
     expect(emailLocale(null, headers("zh-Hant-TW;q=0.9,pt-PT;q=0.8"))).toBe("zh-TW");
     expect(emailLocale(null, headers("en-US;q=0.8,fr;q=0.7"))).toBe("en");
     expect(emailLocale(null, headers("fr;q=0.,de;q=1."))).toBe("de");
@@ -166,7 +167,7 @@ describe("email languages", () => {
     expect(emailLocale(null, headers("en;q=0"))).toBe("en");
     expect(emailLocale(null, headers("*;q=1,fr;q=0.5"))).toBe("fr");
     expect(emailLocale("es", headers("en;q=1,es;q=0"))).toBe("es");
-    expect(emailLocale("it", headers("fr;q=1"))).toBe("en");
+    expect(emailLocale("sv", headers("fr;q=1"))).toBe("en");
   });
 
   it("renders Polish account emails with exact links, escaped codes and names", async () => {
@@ -237,9 +238,9 @@ describe("email languages", () => {
 
   it("writes a code email in Spanish", async () => {
     const message = await signInCodeEmail("user@example.test", "123456", "es");
-    expect(message.subject).toBe("Tu código para iniciar sesión en Rakazo");
+    expect(message.subject).toBe("Tu código para iniciar sesión en Tango");
     expect(message.html).toContain('lang="es"');
-    expect(message.text).toContain("Introduce este código para iniciar sesión en Rakazo:");
+    expect(message.text).toContain("Introduce este código para iniciar sesión en Tango:");
     expect(message.html).toContain('dir="ltr"');
   });
 
@@ -281,11 +282,11 @@ describe("email languages", () => {
   it("names a Space invitation's Space, never an organization, in every language", async () => {
     const invitation = { spaceName: "Clients", inviterName: "Ana", url: "https://example.test/i" };
     const english = await spaceInvitationEmail("guest@example.test", invitation);
-    expect(english.subject).toBe("Ana invited you to Clients on Rakazo");
+    expect(english.subject).toBe("Ana invited you to Clients on Tango");
     expect(english.text).toContain("This invitation expires in 7 days.");
     expect(english.text).not.toContain("Sign in with this email address");
     const turkish = await spaceInvitationEmail("guest@example.test", invitation, "tr");
-    expect(turkish.subject).toBe("Ana sizi Rakazo'da Clients alanına davet etti");
+    expect(turkish.subject).toBe("Ana sizi Tango'da Clients alanına davet etti");
     expect(turkish.text).not.toContain("kuruluş");
   });
 
