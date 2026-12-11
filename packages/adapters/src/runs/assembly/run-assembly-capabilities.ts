@@ -75,6 +75,7 @@ import {
   offersAgentConnectionTools,
   selectBuiltinToolsForRun,
   unavailableBuiltinToolReasons,
+  withheldBuiltinTools,
 } from "../tools/run-tool-selection.js";
 import { historyMyChatsAllowed } from "../tools/run-tools-memory.js";
 import type { UserComputerState } from "../tools/run-tools-user-computer.js";
@@ -811,12 +812,8 @@ export async function selectRunTools(
       paymentWalletEnabled,
       messagingChannelRun: nonOwnerChatRun,
       voiceCall,
-      // Every member already got a message that names nobody, so a handoff only repeats it.
-      disabledBuiltinTools: groupReplyOptional
-        ? [...(bot.disabledBuiltinTools ?? []), "handoff_to_bot"]
-        : bot.disabledBuiltinTools,
+      disabledBuiltinTools: withheldBuiltinTools(bot, groupReplyOptional),
       fleetManagement: bot.fleetManagement,
-      boardWrite: bot.boardWrite,
       hasTeammates: teammates.length > 0,
       hasGroups: otherGroups.length > 0,
       followUpFromUser: sourceMessage?.role === "user",

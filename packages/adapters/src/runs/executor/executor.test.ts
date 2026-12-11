@@ -1645,7 +1645,7 @@ describe("userTurnInstructions", () => {
   });
 
   it("describes the ticket board naming only the board tools the run was offered", () => {
-    const board = (offeredBoardTools: string[]) =>
+    const board = (offeredBoardTools: string[], boardWrite = false) =>
       userTurnInstructions({
         ...base,
         groupContext: undefined,
@@ -1659,12 +1659,15 @@ describe("userTurnInstructions", () => {
         agentSkillsLine: undefined,
         taughtSkillsLine: undefined,
         offeredBoardTools,
+        boardWrite,
       }).find((line) => line?.includes("Kanban"));
     expect(board([])).toBeUndefined();
     const readOnly = board(["board_tickets", "ticket_get"]);
     expect(readOnly).toContain("ticket_get");
     expect(readOnly).toContain("only the owner can allow that");
     expect(readOnly).not.toMatch(/ticket_(create|update|comment)/);
+    // Granted, but its owner turned the write tools off: nothing to ask the owner for.
+    expect(board(["board_tickets", "ticket_get"], true)).not.toContain("only the owner");
     const createOnly = board(["board_tickets", "ticket_create"]);
     expect(createOnly).toContain("ticket_create");
     expect(createOnly).not.toMatch(/ticket_(get|update|comment)|only the owner/);
@@ -5049,11 +5052,9 @@ describe("ticket board tool capability", () => {
     }
   });
   it("offers ticket tools and keeps ticket work out of chat tools", () => {
-    const names = selectBuiltinToolsForRun({
-      ...options,
-      ticketBoardEnabled: true,
-      boardWrite: true,
-    }).map((tool) => tool.name);
+    const names = selectBuiltinToolsForRun({ ...options, ticketBoardEnabled: true }).map(
+      (tool) => tool.name,
+    );
     expect(names.filter((name) => name === "board_tickets" || name.startsWith("ticket_"))).toEqual(
       ticketNames,
     );

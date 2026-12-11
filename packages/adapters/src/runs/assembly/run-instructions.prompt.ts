@@ -279,7 +279,10 @@ function spawnBotClause(disabled?: ReadonlySet<string>): string | undefined {
 }
 
 /** What the ticket board is and how to use it, naming only the board tools the run was offered. */
-function boardClause(offered: readonly string[] | undefined): string | undefined {
+function boardClause(
+  offered: readonly string[] | undefined,
+  boardWrite: boolean,
+): string | undefined {
   const names = new Set(offered);
   if (!names.has("board_tickets")) return undefined;
   const uses = [
@@ -297,7 +300,9 @@ function boardClause(offered: readonly string[] | undefined): string | undefined
   return [
     "The space has a Kanban ticket board of tasks, deadlines and targets: each ticket has a status column, a priority and an optional due date.",
     `List it with board_tickets${uses.length ? `; ${uses.join("; ")}` : ""} (load them with find_tool).`,
-    writes ? undefined : "You cannot change it; only the owner can allow that, in your settings.",
+    writes || boardWrite
+      ? undefined
+      : "You cannot change it; only the owner can allow that, in your settings.",
   ]
     .filter(Boolean)
     .join(" ");
@@ -471,6 +476,8 @@ export function userTurnInstructions(parts: {
   offeredFleetTools?: readonly string[];
   /** The ticket board tools the run was offered (see offeredBoardTools). */
   offeredBoardTools?: readonly string[];
+  /** The owner let this bot change the board. */
+  boardWrite?: boolean;
   /** The run can set its own follow-ups (see followUpsOffered). */
   followUpsOffered?: boolean;
   /** Whether this turn may start a background helper (only in the bot's own app chat). */
@@ -517,7 +524,7 @@ export function userTurnInstructions(parts: {
       "archive_bot",
       "archive_bot safely archives a bot in this space, yourself included. Use it when the user asks to remove a bot, or when another bot is finished and unused. Its reports then report to its manager. The user can restore it or permanently delete it later. confirm_name must exactly match its name.",
     ),
-    boardClause(parts.offeredBoardTools),
+    boardClause(parts.offeredBoardTools, Boolean(parts.boardWrite)),
     fleetClause(
       parts.offeredFleetTools,
       Boolean(parts.backgroundHelpersAllowed) &&

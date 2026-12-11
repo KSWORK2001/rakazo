@@ -196,8 +196,6 @@ export function selectBuiltinToolsForRun(options: {
   /** Built-in names this bot turned off. Unknown names are ignored. */
   disabledBuiltinTools?: readonly string[];
   fleetManagement?: boolean;
-  /** The owner let this bot change the ticket board. */
-  boardWrite?: boolean;
   /** False when the Space has no other bot to message. */
   hasTeammates?: boolean;
   /** The bot belongs to a group other than the one this run is in. */
@@ -279,7 +277,6 @@ export function selectBuiltinToolsForRun(options: {
       (options.hasTeammates !== false || tool.name !== "message_bot") &&
       (options.hasGroups === true || tool.name !== "post_to_group") &&
       (options.ticketBoardEnabled || !isBoardTool(tool.name)) &&
-      (options.boardWrite || !BOARD_WRITE_TOOL_NAMES_SET.has(tool.name)) &&
       (!isBackgroundRunTrigger(options.trigger) || !BACKGROUND_DROPPED_TOOL_NAMES.has(tool.name)) &&
       (options.voiceCall || tool.name !== "end_call") &&
       (emailMailbox || !EMAIL_INBOX_TOOL_NAMES.has(tool.name)) &&
@@ -412,6 +409,22 @@ export function filterPageBrowserTools<T extends { name: string }>(
 ): T[] {
   if (pageBrowserAllowed) return tools;
   return tools.filter((tool) => !PAGE_BROWSER_TOOL_NAMES.has(tool.name));
+}
+
+/**
+ * The built-ins a bot's settings keep from a run: the ones it turned off, ticket board changes
+ * until its owner allows them, and handoff_to_bot where every group member already got a message
+ * that names nobody, so a handoff only repeats it.
+ */
+export function withheldBuiltinTools(
+  bot: { disabledBuiltinTools?: readonly string[] | null; boardWrite: boolean },
+  groupReplyOptional: boolean,
+): string[] {
+  return [
+    ...(bot.disabledBuiltinTools ?? []),
+    ...(bot.boardWrite ? [] : BOARD_WRITE_TOOL_NAMES),
+    ...(groupReplyOptional ? ["handoff_to_bot"] : []),
+  ];
 }
 
 /** The ticket board tools this run was offered, the same decision as tool selection. */

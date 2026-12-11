@@ -770,6 +770,36 @@ it("closes a saved ticket even when the board cannot be read again", async () =>
   }
 });
 
+it("unassigns a ticket by sending a null owner", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  api.bots.list.mockResolvedValue([{ ...bot("bot-1", "Helper"), boardWrite: true }]);
+  api.tickets.list.mockReset().mockResolvedValue({
+    tickets: [ticket("Ship", "ticket-1", "todo", "RAK-1", "bot-1")],
+  });
+  api.tickets.comments.mockReset().mockResolvedValue([]);
+  api.tickets.update.mockReset().mockResolvedValue({});
+  const page = await renderBoard();
+  try {
+    await act(async () =>
+      page.container
+        .querySelector<HTMLButtonElement>('[data-testid="board-card-ticket-1"]')!
+        .click(),
+    );
+    await settle();
+    await act(async () =>
+      page.container.querySelector<HTMLButtonElement>('[id$="-owner"]')!.click(),
+    );
+    const unassigned = Array.from(document.querySelectorAll<HTMLElement>('[role="option"]')).find(
+      (option) => option.textContent === "Unassigned",
+    )!;
+    await act(async () => unassigned.click());
+    await settle();
+    expect(api.tickets.update).toHaveBeenCalledWith({ id: "ticket-1", assigneeBotId: null });
+  } finally {
+    await page.cleanup();
+  }
+});
+
 async function selectHighPriority(container: HTMLElement) {
   const priority = container.querySelector<HTMLButtonElement>('[id$="-priority"]')!;
   await act(async () => priority.click());

@@ -346,12 +346,24 @@ export async function updateTicket(
     };
   });
   if (!result) return { error: "Ticket not found." };
+  // A new owner was checked above; a restored ticket's stored owner may have lost the grant.
+  const wakeAssignee =
+    result.wakeAssignee &&
+    (data.assigneeBotId !== undefined ||
+      Boolean(
+        (
+          await deps.prisma.bot.findFirst({
+            where: { id: result.row.assigneeBotId!, spaceId: input.spaceId, archivedAt: null },
+            select: { boardWrite: true },
+          })
+        )?.boardWrite,
+      ));
   await deps.onTicketChange?.({
     spaceId: input.spaceId,
     boardId: board.id,
     ticketId: result.row.id,
     assigneeBotId: result.row.assigneeBotId,
-    wakeAssignee: result.wakeAssignee,
+    wakeAssignee,
   });
   return { ticket: toTicketDto(result.row, board.ticketPrefix) };
 }

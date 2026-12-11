@@ -385,6 +385,13 @@ describe("ticket mutations", () => {
     expect(changes).toHaveBeenNthCalledWith(2, expect.objectContaining({ wakeAssignee: false }));
   });
 
+  it("does not wake a restored ticket's owner that may no longer edit the board", async () => {
+    const { deps, changes, prisma } = mutationDeps(ticket({ archivedAt: NOW }));
+    prisma.bot.findFirst.mockResolvedValue({ boardWrite: false } as never);
+    await updateTicket(deps, { spaceId: "ws", userId: "user-1", id: "t1", archived: false });
+    expect(changes).toHaveBeenCalledWith(expect.objectContaining({ wakeAssignee: false }));
+  });
+
   it.each([
     ["create", "title", TICKET_TITLE_MAX_LENGTH],
     ["create", "description", TICKET_DESCRIPTION_MAX_LENGTH],

@@ -18,6 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
   Field,
+  FieldDescription,
   FieldGroup,
   FieldLabel,
   Input,
@@ -419,9 +420,11 @@ function TicketDialog({
                     options={[
                       { value: NO_BOT, label: t`Unassigned` },
                       // A bot works a ticket through the board, so only one allowed to edit it can own one.
-                      ...bots
-                        .filter((bot) => bot.boardWrite || bot.id === owner)
-                        .map((bot) => ({ value: bot.id, label: bot.name })),
+                      ...bots.map((bot) => ({
+                        value: bot.id,
+                        label: bot.name,
+                        disabled: !bot.boardWrite && bot.id !== owner,
+                      })),
                     ]}
                   />
                   {ownerBot ? (
@@ -440,6 +443,11 @@ function TicketDialog({
                     </IconTooltip>
                   ) : null}
                 </div>
+                {bots.some((bot) => !bot.boardWrite) ? (
+                  <FieldDescription>
+                    <Trans>A bot can own a ticket once Edit the board is on in its settings.</Trans>
+                  </FieldDescription>
+                ) : null}
               </Field>
               {ticket ? (
                 <Field>

@@ -258,6 +258,7 @@ function modelTurnRequest(
             : new Set([...disabledBuiltinTools, ...COMPUTER_TOOL_NAMES]),
       offeredFleetTools: offeredFleetTools(strategicBuiltins),
       offeredBoardTools: offeredBoardTools(strategicBuiltins),
+      boardWrite: bot.boardWrite,
       followUpsOffered: followUpsOffered(strategicBuiltins, ownerStartedRun, run.trigger),
       backgroundHelpersAllowed: backgroundHelpersAllowed({
         trigger: run.trigger,
