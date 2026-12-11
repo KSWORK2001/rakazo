@@ -3,6 +3,7 @@ import {
   assertAllowedOpenAiCompatibleRequestUrl,
   assertAllowedOpenAiCompatibleUrl,
   assertHttpsForKeyedOpenAiCompatibleUrl,
+  compatibleEndpointPreset,
   normalizeOpenAiCompatibleBaseUrl,
   openAiCompatAllowPublicHosts,
   PRIVATE_MODEL_ENDPOINT_MESSAGE,
@@ -192,6 +193,13 @@ describe("openai-compatible URL policy", () => {
     expect(() => assertAllowedOpenAiCompatibleUrl("https://api.example.com/v1")).toThrow(
       /Public model endpoints are disabled/,
     );
+  });
+});
+
+describe("compatibleEndpointPreset", () => {
+  it("names a hosted service, never a shared loopback port", () => {
+    expect(compatibleEndpointPreset("https://ollama.com/v1")?.name).toBe("Ollama Cloud");
+    expect(compatibleEndpointPreset("http://127.0.0.1:8080/v1")).toBeUndefined();
   });
 });
 

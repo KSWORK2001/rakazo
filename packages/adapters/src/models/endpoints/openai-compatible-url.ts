@@ -16,8 +16,11 @@ import { modelProviderAllowlist } from "../model-provider-allowlist.js";
 
 export { normalizeOpenAiCompatibleBaseUrl, OPENAI_COMPATIBLE_PROVIDER_ID };
 
+/** A preset on the deployment's own machine, offered only where private endpoints are allowed. */
+type OfferedPreset = CompatibleEndpointPreset & { local?: boolean };
+
 /** Compatible services the catalog offers by name. Each one needs a key. */
-export const COMPATIBLE_ENDPOINT_PRESETS: CompatibleEndpointPreset[] = [
+export const COMPATIBLE_ENDPOINT_PRESETS: OfferedPreset[] = [
   { id: "ollama-cloud", name: "Ollama Cloud", baseUrl: "https://ollama.com/v1" },
   {
     id: "concentrate",
@@ -34,19 +37,17 @@ export const COMPATIBLE_ENDPOINT_PRESETS: CompatibleEndpointPreset[] = [
 const BUILT_IN_PUBLIC_MODEL_HOSTS = presetHosts(COMPATIBLE_ENDPOINT_PRESETS);
 
 function presetHosts(presets: CompatibleEndpointPreset[]): ReadonlySet<string> {
-  return new Set(
-    presets
-      .filter((preset) => !preset.local)
-      .map((preset) => normalizeHost(new URL(preset.baseUrl).hostname)),
-  );
+  return new Set(presets.map((preset) => normalizeHost(new URL(preset.baseUrl).hostname)));
 }
 
 /** The presets this deployment can reach: a local one only where private endpoints are allowed. */
 export function offeredCompatibleEndpointPresets(
   source: { MCP_ALLOW_PRIVATE_ENDPOINT?: string } = process.env,
 ): CompatibleEndpointPreset[] {
-  const local = source.MCP_ALLOW_PRIVATE_ENDPOINT === "true";
-  return COMPATIBLE_ENDPOINT_PRESETS.filter((preset) => local || !preset.local);
+  const allowPrivate = source.MCP_ALLOW_PRIVATE_ENDPOINT === "true";
+  return COMPATIBLE_ENDPOINT_PRESETS.flatMap(({ local, ...preset }) =>
+    local && !allowPrivate ? [] : [preset],
+  );
 }
 
 /**
@@ -72,8 +73,12 @@ export function compatibleEndpointPresetsFor(
   );
 }
 
+/** The hosted service at a saved address. A local one is never named: its port is shared by many tools. */
 export function compatibleEndpointPreset(baseUrl: string | undefined) {
-  return matchCompatibleEndpointPreset(COMPATIBLE_ENDPOINT_PRESETS, baseUrl);
+  return matchCompatibleEndpointPreset(
+    COMPATIBLE_ENDPOINT_PRESETS.filter((preset) => !preset.local),
+    baseUrl,
+  );
 }
 
 export function openAiCompatAllowPublicHosts(

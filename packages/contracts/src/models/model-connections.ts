@@ -445,7 +445,7 @@ export const ModelOAuthBeginSchema = z.discriminatedUnion("mode", [
 ]);
 export type ModelOAuthBegin = z.infer<typeof ModelOAuthBeginSchema>;
 
-/** An OpenAI-compatible service offered by name. It always needs a key. */
+/** A hosted OpenAI-compatible service offered by name. It always needs a key. */
 export const CompatibleEndpointPresetSchema = z.object({
   /** Stable id a deployment allowlist addresses this preset by. */
   id: z.string().optional(),
@@ -455,8 +455,6 @@ export const CompatibleEndpointPresetSchema = z.object({
   publicModels: z.boolean().optional(),
   /** The protocol a new connection to this service starts on. */
   apiProtocol: ModelApiProtocolSchema.optional(),
-  /** A server on the deployment's own machine, offered only where private endpoints are allowed. */
-  local: z.boolean().optional(),
 });
 export type CompatibleEndpointPreset = z.infer<typeof CompatibleEndpointPresetSchema>;
 
