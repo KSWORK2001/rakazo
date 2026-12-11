@@ -86,6 +86,13 @@ describe("mcpSourcePresetsFor", () => {
     expect(ids("https://rakazo.self-hosted.example")).not.toContain("postiz");
     expect(ids("https://rakazo.self-hosted.example")).toContain("linear");
   });
+
+  it("offers a server on this machine only where private endpoints are allowed", () => {
+    expect(ids("http://127.0.0.1:5173")).not.toContain("echo");
+    expect(mcpSourcePresetsFor("http://127.0.0.1:5173", { allowPrivate: true })).toContainEqual(
+      expect.objectContaining({ id: "echo", defaultUrl: "http://127.0.0.1:47631/mcp" }),
+    );
+  });
 });
 
 describe("browseMcpPresets", () => {

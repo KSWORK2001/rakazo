@@ -1,8 +1,8 @@
 import { OPENAI_COMPATIBLE_PROVIDER_ID } from "@rakazo/contracts";
 import { afterEach, describe, expect, it } from "vitest";
 import {
-  COMPATIBLE_ENDPOINT_PRESETS,
   compatibleEndpointPresetsFor,
+  offeredCompatibleEndpointPresets,
 } from "../../../models/endpoints/openai-compatible-url.js";
 import { modelProviderAllowlist } from "../../../models/model-provider-allowlist.js";
 import { listPiCatalog } from "./pi-models.js";
@@ -23,10 +23,18 @@ describe("model provider allowlist in the catalog", () => {
     const presets = catalog.find(
       (entry) => entry.provider === OPENAI_COMPATIBLE_PROVIDER_ID,
     )?.endpointPresets;
-    expect(presets).toEqual(COMPATIBLE_ENDPOINT_PRESETS);
+    expect(presets).toEqual(offeredCompatibleEndpointPresets());
     expect(compatibleEndpointPresetsFor(modelProviderAllowlist())).toEqual(
-      COMPATIBLE_ENDPOINT_PRESETS,
+      offeredCompatibleEndpointPresets(),
     );
+  });
+
+  it("offers a server on this machine only where private endpoints are allowed", () => {
+    const ids = (flag?: string) =>
+      offeredCompatibleEndpointPresets({ MCP_ALLOW_PRIVATE_ENDPOINT: flag }).map(({ id }) => id);
+    expect(ids()).not.toContain("alpaca");
+    expect(ids("true")).toContain("alpaca");
+    expect(ids("true")).toEqual(expect.arrayContaining(ids()));
   });
 
   it("builds the filtered catalog once per distinct list", () => {

@@ -7,7 +7,7 @@ import { expectLinearTime } from "@rakazo/contracts/test-timing";
 import { modelSettingsRequest } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { COMPATIBLE_ENDPOINT_PRESETS } from "../../../models/endpoints/openai-compatible-url.js";
+import { offeredCompatibleEndpointPresets } from "../../../models/endpoints/openai-compatible-url.js";
 import type { SpaceCatalogAuth } from "../../../models/model-selection.js";
 import { defaultCatalogModelId, spaceCanRunCatalogModel } from "../../../models/model-selection.js";
 import { modelAcceptsImageInput } from "../../../models/model-vision.js";
@@ -389,7 +389,7 @@ describe("Pi model catalog", () => {
     expect(openAiCompatible).toMatchObject({
       id: "custom",
       placeholder: true,
-      endpointPresets: COMPATIBLE_ENDPOINT_PRESETS,
+      endpointPresets: offeredCompatibleEndpointPresets(),
     });
     expect(openAiCompatible?.catalogProbe).toBeUndefined();
   });
