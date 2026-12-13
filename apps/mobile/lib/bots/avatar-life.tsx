@@ -12,6 +12,8 @@ import {
   AVATAR_SETTLE_MS,
   AVATAR_SHARED_WINDOW_SECONDS,
   avatarClipPool,
+  avatarIdentitySeed,
+  avatarPhaseMs,
   avatarSchedulePose,
   avatarSharedSchedule,
   avatarSharedTimeMs,
@@ -122,6 +124,8 @@ export function useAvatarOnScreen(): boolean {
 const LIFE_RUN_SECONDS = 24 * 60 * 60;
 /** How long motion takes to ease in and out of the still picture. */
 export const AWAKE_MS = 600;
+/** A resting body's breath: its period, and how far it widens and grows at the top of it. */
+export const RESTING_BREATH = { seconds: 4.8, x: 0.025, y: 0.04 } as const;
 /** The spring that turns the face into the typing dots and back: quick, barely overshooting. */
 export const MORPH_SPRING = { duration: 520, dampingRatio: 0.8 } as const;
 
@@ -137,9 +141,9 @@ function untilNextStretchMs(): number {
 
 /**
  * Everything a moving avatar needs on the UI thread: a seconds clock, its 0–1 wake-up,
- * the clip timeline for its state, the typing-dots morph and the current tap poke. The
- * clock and timeline come from the shared avatar clock and the bot, so every copy of one
- * bot's avatar plays the same clip at the same moment.
+ * its 0–1 resting breath, the clip timeline for its state, the typing-dots morph and the
+ * current tap poke. The clock and timeline come from the shared avatar clock and the bot, so
+ * every copy of one bot's avatar plays the same clip at the same moment.
  */
 export function useLife(
   state: AvatarLifeState,
@@ -147,9 +151,14 @@ export function useLife(
   size: number,
   mode: AvatarMotionMode,
   identity: string,
+  reducedMotion: boolean,
 ) {
   const seconds = useSharedValue(0);
   const awake = useSharedValue(0);
+  // A parked avatar breathes, unless it is parked for Reduce Motion.
+  const breathes = clock === "parked" && !reducedMotion;
+  const breath = useSharedValue(0);
+  const breathPhase = avatarPhaseMs(avatarIdentitySeed(identity)) / 1000;
   // Only a running avatar turns into the typing dots. A still one stays a picture, and a
   // parked one (Reduce Motion) keeps its face and only blinks.
   const dots = state === "thinking" && clock === "running";
@@ -165,6 +174,9 @@ export function useLife(
       easing: Easing.inOut(Easing.cubic),
     });
   }, [clock, awake]);
+  useEffect(() => {
+    breath.value = withTiming(breathes ? 1 : 0, { duration: (RESTING_BREATH.seconds * 1000) / 2 });
+  }, [breathes, breath]);
   useEffect(() => {
     morph.value = withSpring(dots ? 1 : 0, MORPH_SPRING);
   }, [dots, morph]);
@@ -205,7 +217,7 @@ export function useLife(
     moving ? stretch.wait : null,
     stretch.count,
   );
-  return { seconds, awake, morph, schedule, poke, pokeProgress };
+  return { seconds, awake, breath, breathPhase, morph, schedule, poke, pokeProgress };
 }
 
 export type AvatarLife = ReturnType<typeof useLife>;

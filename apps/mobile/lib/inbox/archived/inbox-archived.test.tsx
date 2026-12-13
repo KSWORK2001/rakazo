@@ -127,6 +127,7 @@ vi.mock("./archived-chats", async (importActual) => ({
   loadAllArchivedChats: mocks.loadArchived,
 }));
 vi.mock("../../bots/avatar-life", () => ({ AvatarRow: () => null }));
+vi.mock("../../bots/briefing-routines", () => ({ useBotBriefingSoon: () => false }));
 vi.mock("../../../components/bots/bot-avatar", () => ({ BotAvatar: () => null }));
 vi.mock("../../../components/bots/group-avatar", () => ({ GroupAvatar: () => null }));
 vi.mock("../../../components/inbox/inbox-swipe-row", () => ({ InboxSwipeRow: () => null }));

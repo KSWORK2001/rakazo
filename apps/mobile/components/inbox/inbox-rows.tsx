@@ -1,7 +1,7 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
 import type { SpaceBot, SpaceGroup } from "@rakazo/contracts";
-import { chatSnoozed, chatWoke, isRunWorking } from "@rakazo/core";
+import { avatarRaisesHand, chatSnoozed, chatWoke, isRunWorking } from "@rakazo/core";
 import { botColors } from "@rakazo/ui-tokens";
 import type { ReactElement, ReactNode } from "react";
 import { createContext, memo, useContext, useEffect, useState, useSyncExternalStore } from "react";
@@ -17,6 +17,7 @@ import Animated, {
 import type { MobileBot, MobileBotSection, MobileGroup } from "../../lib/api/mobile-types";
 import { androidRipple } from "../../lib/appearance/ripple";
 import { AvatarRow } from "../../lib/bots/avatar-life";
+import { useBotBriefingSoon } from "../../lib/bots/briefing-routines";
 import { mobileLogoAvatarActivity } from "../../lib/bots/logo-avatar-activity";
 import { useDateLocale } from "../../lib/i18n/i18n";
 import { formatSnoozeWake, formatThreadTime } from "../../lib/inbox/inbox";
@@ -43,6 +44,24 @@ function useWaitingOnYou(bot: MobileBot | SpaceBot | undefined): boolean {
     bot ? botNeedsAttention(bot) : false,
   );
 }
+
+/** A chat's bot avatar: alive at rest, raising a hand when the bot wants the person. */
+function ChatBotAvatar({ bot, size }: { bot: MobileBot | SpaceBot; size: number }) {
+  const briefingSoon = useBotBriefingSoon(bot.id, bot.spaceId);
+  return (
+    <BotAvatar
+      color={bot.color || FALLBACK_COLOR}
+      avatarSet={bot.avatarSet}
+      identity={bot.id}
+      size={size}
+      status={bot.status}
+      muted={bot.notifyOnFinish === false}
+      motion="live"
+      raised={avatarRaisesHand({ unread: bot.unread, status: bot.status, briefingSoon })}
+    />
+  );
+}
+
 export const CompactRowsContext = createContext(false);
 // The chat open beside the list, so its row can show as selected.
 export const SelectedChatContext = createContext<string | null>(null);
@@ -322,15 +341,7 @@ export const PinnedTiles = memo(function PinnedTiles({
               ]}
             >
               {chat.kind === "bot" ? (
-                <BotAvatar
-                  color={chat.bot.color || FALLBACK_COLOR}
-                  avatarSet={chat.bot.avatarSet}
-                  identity={chat.bot.id}
-                  size={avatarSize}
-                  status={chat.bot.status}
-                  muted={chat.bot.notifyOnFinish === false}
-                  motion="lazy"
-                />
+                <ChatBotAvatar bot={chat.bot} size={avatarSize} />
               ) : (
                 <GroupAvatar members={chat.group.members} size={avatarSize} />
               )}
@@ -503,15 +514,7 @@ export const BotRow = memo(function BotRow({
       onAction={runAction}
       avatar={
         <AvatarRow id={bot.id}>
-          <BotAvatar
-            color={bot.color || FALLBACK_COLOR}
-            avatarSet={bot.avatarSet}
-            identity={bot.id}
-            size={INBOX_ROW.avatarSize}
-            status={bot.status}
-            muted={bot.notifyOnFinish === false}
-            motion="lazy"
-          />
+          <ChatBotAvatar bot={bot} size={INBOX_ROW.avatarSize} />
         </AvatarRow>
       }
     />

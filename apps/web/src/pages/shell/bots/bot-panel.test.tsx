@@ -32,6 +32,8 @@ vi.mock("../../../lib/query/rpc", () => {
       list: vi.fn().mockResolvedValue([]),
     },
     me: vi.fn().mockResolvedValue(null),
+    // No routine about to run, so the avatar keeps its hands down.
+    routines: { list: vi.fn(async () => []) },
   };
   return {
     rpc,

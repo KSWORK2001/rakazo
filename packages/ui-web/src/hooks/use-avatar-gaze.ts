@@ -1,0 +1,56 @@
+import { avatarGaze } from "@rakazo/core";
+import type { RefObject } from "react";
+import { useEffect } from "react";
+
+/** Each watched avatar and the look last written to it, as "x y". */
+const watched = new Map<SVGElement, string>();
+let pointer: { x: number; y: number } | undefined;
+let frame = 0;
+
+function onPointerMove(event: PointerEvent) {
+  // A finger or pen has no resting pointer to follow.
+  if (event.pointerType !== "mouse") return;
+  pointer = { x: event.clientX, y: event.clientY };
+  frame ||= requestAnimationFrame(look);
+}
+
+function look() {
+  frame = 0;
+  if (pointer) for (const element of watched.keys()) lookAt(element, pointer);
+}
+
+function lookAt(element: SVGElement, at: { x: number; y: number }) {
+  const box = element.getBoundingClientRect();
+  if (box.width === 0) return;
+  const gaze = avatarGaze(at.x - box.left - box.width / 2, at.y - box.top - box.height / 2);
+  const key = `${gaze.x} ${gaze.y}`;
+  if (watched.get(element) === key) return;
+  watched.set(element, key);
+  element.style.setProperty("--rakazo-gaze-x", String(gaze.x));
+  element.style.setProperty("--rakazo-gaze-y", String(gaze.y));
+}
+
+/**
+ * Points an avatar's eyes toward the mouse through `--rakazo-gaze-x` and `--rakazo-gaze-y`
+ * (-1 to 1) on its element. One pointer listener, read once a frame, serves every avatar, and
+ * nothing re-renders.
+ */
+export function useAvatarGaze(ref: RefObject<SVGElement | null>, enabled: boolean) {
+  useEffect(() => {
+    const element = ref.current;
+    if (!enabled || !element) return;
+    if (watched.size === 0)
+      window.addEventListener("pointermove", onPointerMove, { passive: true });
+    watched.set(element, "");
+    if (pointer) lookAt(element, pointer);
+    return () => {
+      watched.delete(element);
+      element.style.removeProperty("--rakazo-gaze-x");
+      element.style.removeProperty("--rakazo-gaze-y");
+      if (watched.size > 0) return;
+      window.removeEventListener("pointermove", onPointerMove);
+      cancelAnimationFrame(frame);
+      frame = 0;
+    };
+  }, [ref, enabled]);
+}

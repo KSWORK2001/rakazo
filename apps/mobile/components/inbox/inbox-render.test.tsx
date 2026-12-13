@@ -213,6 +213,7 @@ vi.mock("../../lib/notifications/focus-prompt", () => ({
   allowFocusPrompt: vi.fn(),
   scheduleFocusPrompt: vi.fn(),
 }));
+vi.mock("../../lib/bots/briefing-routines", () => ({ useBotBriefingSoon: () => false }));
 vi.mock("../bots/bot-avatar", () => ({
   BotAvatar: ({
     identity,
@@ -487,7 +488,7 @@ it("renders saved bot rows without a notification setting", () => {
     "false",
     "true",
   ]);
-  expect(avatars.every((avatar) => (avatar as HTMLElement).dataset.motion === "lazy")).toBe(true);
+  expect(avatars.every((avatar) => (avatar as HTMLElement).dataset.motion === "live")).toBe(true);
 });
 
 it("says working only while the bot works, and shows nothing beside the time", () => {

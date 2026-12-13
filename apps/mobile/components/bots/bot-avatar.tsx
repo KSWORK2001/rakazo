@@ -17,6 +17,7 @@ import {
   avatarWorkingDot,
   botAvatarActivity,
   botEyeInk,
+  botEyeTone,
   isRunWorking,
   ORGANIC_AVATAR_EYES,
   ORGANIC_AVATAR_VIEWBOX,
@@ -26,23 +27,31 @@ import {
   SHIPPED_BOT_AVATAR_VIEWBOX,
   usesLogoAvatar,
 } from "@rakazo/core";
-import { memo, useSyncExternalStore } from "react";
+import { memo, useId, useSyncExternalStore } from "react";
 import { Image, Pressable, View } from "react-native";
 import Animated, {
   useAnimatedProps,
   useAnimatedStyle,
   useReducedMotion,
 } from "react-native-reanimated";
-import Svg, { G, Path, Rect } from "react-native-svg";
+import Svg, { Circle, Defs, G, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 import type { AvatarLife } from "../../lib/bots/avatar-life";
-import { useAvatarOnScreen, useLife, usePoke, useSettling } from "../../lib/bots/avatar-life";
+import {
+  RESTING_BREATH,
+  useAvatarOnScreen,
+  useLife,
+  usePoke,
+  useSettling,
+} from "../../lib/bots/avatar-life";
 import { mobileBotAvatarPresentation } from "../../lib/bots/bot-avatar";
 import { mobileLogoAvatarActivity } from "../../lib/bots/logo-avatar-activity";
 import { useMobileTokens } from "../../lib/native/native";
 import { NativeSymbol } from "../native/native-symbol";
 import { LogoAvatar } from "./logo-avatar";
+import { RaisedHand } from "./raised-hand";
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect);
+const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 /** How far (0–1) the face has turned into the typing dots, for a morph of 0–1. */
 function morphGrow(morph: number): number {
@@ -86,6 +95,15 @@ function liveFrame(life: AvatarLife) {
     frame.scaleY *= extra.scaleY;
     frame.eyeY += extra.eyeY;
   }
+  // At rest the body breathes about a point low in it, each bot on its own beat.
+  const breath =
+    (life.breath.value *
+      (1 - Math.cos((2 * Math.PI * (now + life.breathPhase)) / RESTING_BREATH.seconds))) /
+    2;
+  const breathY = 1 + RESTING_BREATH.y * breath;
+  frame.scaleX *= 1 + RESTING_BREATH.x * breath;
+  frame.scaleY *= breathY;
+  frame.translateY += (1 - breathY) * 0.2;
   // The face shrinks into the middle typing dot while the bot writes.
   const grow = morphGrow(life.morph.value);
   frame.scaleX *= 1 - MORPH_SHRINK * grow;
@@ -128,20 +146,35 @@ export interface BotAvatarProps {
   motion?: AvatarMotionMode;
   composing?: boolean;
   pokeable?: boolean;
+  /** The bot wants the person (see `avatarRaisesHand`): a drawn avatar raises a hand. */
+  raised?: boolean;
 }
 
+const DEFAULT_SIZE = 54;
+
 /** Missing set metadata deliberately preserves every existing avatar. */
-export const BotAvatar = memo(function BotAvatar(props: BotAvatarProps) {
-  if (usesLogoAvatar(props)) {
-    return <RakazoBotAvatar {...props} />;
-  }
-  return <LegacyBotAvatar {...props} />;
+export const BotAvatar = memo(function BotAvatar({ raised = false, ...props }: BotAvatarProps) {
+  const avatar = usesLogoAvatar(props) ? (
+    <RakazoBotAvatar {...props} />
+  ) : (
+    <LegacyBotAvatar {...props} />
+  );
+  const parsed = mobileBotAvatarPresentation(props.color);
+  if (!raised || parsed.kind === "image") return avatar;
+  return (
+    <RaisedHand
+      color={parsed.kind === "other" ? props.color : parsed.color}
+      size={props.size ?? DEFAULT_SIZE}
+    >
+      {avatar}
+    </RaisedHand>
+  );
 });
 
 function RakazoBotAvatar({
   color,
   identity,
-  size = 54,
+  size = DEFAULT_SIZE,
   status,
   activity,
   composing = false,
@@ -246,7 +279,7 @@ function MutedBadge({ size }: { size: number }) {
 
 function LegacyBotAvatar({
   color,
-  size = 54,
+  size = DEFAULT_SIZE,
   status,
   identity,
   muted = false,
@@ -260,9 +293,9 @@ function LegacyBotAvatar({
   identity?: string;
   muted?: boolean;
   /**
-   * How the avatar may move: still (the default), lazy (inbox rows, pinned chats and the chat
-   * header: still at rest, moving while the bot is busy), live (the call card: also blinks at rest) or
-   * running (the activity mark in a chat).
+   * How the avatar may move: still (the default), lazy (still at rest, moving while the bot is
+   * busy), live (inbox rows, pinned chats, the chat header, the profile and the call card: also
+   * blinks and breathes at rest) or running (the activity mark in a chat).
    */
   motion?: AvatarMotionMode;
   /**
@@ -293,7 +326,7 @@ function LegacyBotAvatar({
     settling,
     reducedMotion,
   });
-  const life = useLife(state, clock, size, motion, identity || color);
+  const life = useLife(state, clock, size, motion, identity || color, reducedMotion);
   const poke = usePoke(life, pokeable && clock === "running");
   const bodyStyle = useBodyStyle(life, size);
   const picture =
@@ -402,7 +435,65 @@ function useBarEyes(eyes: AvatarEyes, viewBox: string, life: AvatarLife) {
       height,
     };
   };
-  return [useAnimatedProps(eyeProps(eyes.leftCx)), useAnimatedProps(eyeProps(eyes.rightCx))];
+  // A catchlight near the top of each eye reads as a rounded eyeball; it closes with the lid.
+  const catchlightProps = (cx: number) => () => {
+    "worklet";
+    const state = eyeState(life);
+    const lid = state.hidden ? 0 : state.lid;
+    return {
+      cx: cx - eyes.width * 0.16 + state.x * scale,
+      cy: eyes.cy + (eyes.width * 0.55 - eyes.height / 2) * lid + state.y * scale,
+      r: eyes.width * 0.2 * lid,
+    };
+  };
+  return {
+    eyes: [useAnimatedProps(eyeProps(eyes.leftCx)), useAnimatedProps(eyeProps(eyes.rightCx))],
+    catchlights: [
+      useAnimatedProps(catchlightProps(eyes.leftCx)),
+      useAnimatedProps(catchlightProps(eyes.rightCx)),
+    ],
+  };
+}
+
+/** The body lit from above: a soft highlight up and to the left, shade toward the far edge. */
+function Sheen({ id }: { id: string }) {
+  return (
+    <Defs>
+      <RadialGradient id={id} cx="34%" cy="26%" r="80%">
+        <Stop offset="0%" stopColor="white" stopOpacity={0.5} />
+        <Stop offset="38%" stopColor="white" stopOpacity={0.08} />
+        <Stop offset="72%" stopColor="black" stopOpacity={0} />
+        <Stop offset="100%" stopColor="black" stopOpacity={0.28} />
+      </RadialGradient>
+    </Defs>
+  );
+}
+
+/** A unique gradient id for one avatar's sheen. */
+function useSheenId(): string {
+  return `sheen-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+}
+
+/** Each bar eye's catchlight, left off a light eye, where white would not show. */
+function Catchlights({
+  color,
+  props,
+  width,
+}: {
+  color: string;
+  props: ReturnType<typeof useBarEyes>["catchlights"];
+  width: number;
+}) {
+  if (botEyeTone(color) === "light") return null;
+  return props.map((animatedProps, index) => (
+    <AnimatedCircle
+      key={index}
+      animatedProps={animatedProps}
+      r={width * 0.2}
+      fill="white"
+      fillOpacity={0.85}
+    />
+  ));
 }
 
 function ShippedShapeAvatar({
@@ -421,15 +512,20 @@ function ShippedShapeAvatar({
   bodyStyle: BodyStyle;
 }) {
   const eyes = SHIPPED_BOT_AVATAR_EYES;
-  const [leftEye, rightEye] = useBarEyes(eyes, SHIPPED_BOT_AVATAR_VIEWBOX, life);
+  const sheen = useSheenId();
+  const bar = useBarEyes(eyes, SHIPPED_BOT_AVATAR_VIEWBOX, life);
+  const [leftEye, rightEye] = bar.eyes;
   return (
     <Animated.View style={[{ width: size, height: size }, bodyStyle]}>
       <Svg width={size} height={size} viewBox={SHIPPED_BOT_AVATAR_VIEWBOX}>
+        <Sheen id={sheen} />
         <Path d={shapePath} fill={color} />
+        <Path d={shapePath} fill={`url(#${sheen})`} />
         <G fill={eyeColor}>
           <AnimatedRect animatedProps={leftEye} width={eyes.width} rx={eyes.width / 2} />
           <AnimatedRect animatedProps={rightEye} width={eyes.width} rx={eyes.width / 2} />
         </G>
+        <Catchlights color={color} props={bar.catchlights} width={eyes.width} />
       </Svg>
     </Animated.View>
   );
@@ -452,13 +548,17 @@ function OrganicAvatar({
 }) {
   const seed = avatarIdentitySeed(identity || color || "#8B5CF6");
   const eyes = ORGANIC_AVATAR_EYES;
-  const [leftEye, rightEye] = useBarEyes(eyes, ORGANIC_AVATAR_VIEWBOX, life);
+  const sheen = useSheenId();
+  const body = organicAvatarPath(seed);
+  const bar = useBarEyes(eyes, ORGANIC_AVATAR_VIEWBOX, life);
   return (
     <Animated.View style={[{ width: size, height: size }, bodyStyle]}>
       <Svg width={size} height={size} viewBox={ORGANIC_AVATAR_VIEWBOX}>
-        <Path d={organicAvatarPath(seed)} fill={color} />
+        <Sheen id={sheen} />
+        <Path d={body} fill={color} />
+        <Path d={body} fill={`url(#${sheen})`} />
         <G transform={`rotate(${organicAvatarEyeTilt(seed)})`}>
-          {[leftEye, rightEye].map((props, index) => (
+          {bar.eyes.map((props, index) => (
             <AnimatedRect
               key={index}
               animatedProps={props}
@@ -467,6 +567,7 @@ function OrganicAvatar({
               fill={eyeColor}
             />
           ))}
+          <Catchlights color={color} props={bar.catchlights} width={eyes.width} />
         </G>
       </Svg>
     </Animated.View>

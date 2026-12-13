@@ -23,18 +23,21 @@ function createChatTitleAvatarStyles() {
 /**
  * The bot's avatar in a chat title. While the bot isn't known yet a plain circle holds the
  * avatar's place, so the capsule has its final width from the first frame of the push. The
- * avatar is lazy: a picture at rest, moving while its bot works. While the bot writes its reply
- * the chat already shows that, so the avatar is static then, whatever its set: a picture, with
- * no working dot and no typing dots.
+ * avatar is live: it blinks and breathes at rest and moves while its bot works. While the bot
+ * writes its reply the chat already shows that, so the avatar is static then, whatever its set:
+ * a picture, with no working dot and no typing dots.
  */
 export function ChatTitleAvatar({
   bot,
   status,
   composing,
+  raised = false,
 }: {
   bot: MobileBot | SpaceBot | undefined;
   status: string | undefined;
   composing: boolean;
+  /** The bot wants the person: its avatar raises a hand. */
+  raised?: boolean;
 }) {
   const styles = useThemedStyles(createChatTitleAvatarStyles);
   if (!bot) {
@@ -54,8 +57,9 @@ export function ChatTitleAvatar({
       size={CHAT_TITLE_AVATAR_SIZE}
       status={composing ? undefined : status}
       composing={composing}
-      motion={composing ? "static" : "lazy"}
+      motion={composing ? "static" : "live"}
       muted={bot.notifyOnFinish === false}
+      raised={raised}
     />
   );
 }

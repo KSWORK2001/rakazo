@@ -70,6 +70,7 @@ vi.mock("./chat-title-label", () => ({
   ChatTitleLabel: ({ label, placeholder }: { label: string; placeholder: boolean }) =>
     createElement("b", { "data-placeholder": String(placeholder) }, label),
 }));
+vi.mock("../../../lib/bots/briefing-routines", () => ({ useBotBriefingSoon: () => false }));
 vi.mock("./thread-header-styles", () => ({ createThreadHeaderStyles: () => ({}) }));
 vi.mock("../../../lib/native/native", () => ({ useThemedStyles: () => ({}) }));
 vi.mock("../../../lib/api/api", () => ({ currentApiBase: () => "http://api.test" }));

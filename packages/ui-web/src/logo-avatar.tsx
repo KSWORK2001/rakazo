@@ -10,6 +10,7 @@ import {
 import { botEyeColor, tokens } from "@rakazo/ui-tokens";
 import type { CSSProperties } from "react";
 import { memo, useId, useMemo } from "react";
+import { useAvatarGaze } from "./hooks/use-avatar-gaze.js";
 import { useAvatarMotionVisibility } from "./hooks/use-avatar-motion-visibility.js";
 import { useLogoAvatarLayers } from "./hooks/use-logo-avatar-layers.js";
 import { cn } from "./lib/utils.js";
@@ -26,6 +27,7 @@ export const LogoAvatar = memo(function LogoAvatar({
   identity,
   label,
   motion = true,
+  gaze = false,
   className,
 }: {
   activity?: LogoAvatarActivity;
@@ -34,6 +36,8 @@ export const LogoAvatar = memo(function LogoAvatar({
   identity?: string;
   label?: string;
   motion?: boolean;
+  /** The eyes follow the mouse while the bot rests. */
+  gaze?: boolean;
   className?: string;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -57,6 +61,7 @@ export const LogoAvatar = memo(function LogoAvatar({
     canMove && visible && !reducedMotion,
     canMove,
   );
+  useAvatarGaze(ref, gaze && canMove && !reducedMotion);
   const eyeInk = logoAvatarEyeInk(traits.color, tokens);
   return (
     <svg
@@ -84,6 +89,8 @@ export const LogoAvatar = memo(function LogoAvatar({
           "--logo-blink-duration": `${traits.blinkMs}ms`,
           "--logo-blink-delay": `${traits.blinkDelayMs}ms`,
           "--logo-side": traits.side,
+          "--rakazo-gaze-reach-x": `${eyes.width * 1.3}px`,
+          "--rakazo-gaze-reach-y": `${eyes.width * 0.9}px`,
         } as CSSProperties
       }
     >

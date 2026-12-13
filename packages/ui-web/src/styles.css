@@ -315,11 +315,99 @@
 }
 
 /* Idle, offscreen and hidden avatars hold still: SVG motion repaints on the main thread. */
+/* A resting avatar breathes and blinks, each bot on its own beat (the shared avatar clock). */
+.rakazo-mascot-avatar[data-alive="true"][data-working="false"] {
+  animation: rakazo-mascot-breathe 4.8s ease-in-out infinite;
+  transform-origin: 50% 70%;
+}
+
+.rakazo-mascot-avatar[data-alive="true"] .rakazo-mascot-avatar-eyes-idle {
+  animation: rakazo-mascot-blink var(--rakazo-blink-duration, 6s) linear infinite;
+}
+
+/* The eyes look toward the mouse; the catchlight moves a little further, like a rounded eye. */
+.rakazo-avatar-gaze {
+  translate: calc(var(--rakazo-gaze-x, 0) * var(--rakazo-gaze-reach-x, 0px))
+    calc(var(--rakazo-gaze-y, 0) * var(--rakazo-gaze-reach-y, 0px));
+  transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.rakazo-avatar-catchlight {
+  translate: calc(var(--rakazo-gaze-x, 0) * var(--rakazo-gaze-reach-x, 0px) * 0.23)
+    calc(var(--rakazo-gaze-y, 0) * var(--rakazo-gaze-reach-y, 0px) * 0.22);
+  transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.rakazo-mascot-avatar[data-paused="true"],
 .rakazo-mascot-avatar[data-paused="true"] .rakazo-mascot-avatar-body,
 .rakazo-mascot-avatar[data-paused="true"] .rakazo-mascot-avatar-eyes,
 .rakazo-mascot-avatar[data-working="false"] .rakazo-mascot-avatar-body-working,
 .rakazo-mascot-avatar[data-working="false"] .rakazo-mascot-avatar-eyes-working {
   animation-play-state: paused;
+}
+
+@keyframes rakazo-mascot-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.025, 1.04);
+  }
+}
+
+@keyframes rakazo-mascot-blink {
+  0%,
+  93%,
+  98%,
+  100% {
+    transform: scaleY(1);
+  }
+  95.5% {
+    transform: scaleY(0.08);
+  }
+}
+
+/* A bot that wants the person raises a hand from its shoulder and waves now and then. */
+.rakazo-raised-hand {
+  rotate: -12deg;
+  animation: rakazo-hand-up 320ms ease-out both;
+}
+
+.rakazo-raised-hand-wave {
+  transform-origin: 50% 50%;
+  animation: rakazo-hand-wave 3.4s ease-in-out 320ms infinite;
+}
+
+@keyframes rakazo-hand-up {
+  from {
+    translate: 0 60%;
+    opacity: 0;
+  }
+  to {
+    translate: 0 0;
+    opacity: 1;
+  }
+}
+
+@keyframes rakazo-hand-wave {
+  0%,
+  40%,
+  100% {
+    rotate: 0deg;
+  }
+  8% {
+    rotate: -14deg;
+  }
+  16% {
+    rotate: 12deg;
+  }
+  24% {
+    rotate: -10deg;
+  }
+  32% {
+    rotate: 8deg;
+  }
 }
 
 @keyframes rakazo-mascot-float {
@@ -518,5 +606,11 @@
   .rakazo-mascot-avatar[data-eye-pattern] .rakazo-mascot-avatar-eyes {
     animation: none;
     transition: none;
+  }
+
+  .rakazo-mascot-avatar[data-alive],
+  .rakazo-raised-hand,
+  .rakazo-raised-hand-wave {
+    animation: none;
   }
 }

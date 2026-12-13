@@ -26,6 +26,8 @@ vi.mock("../../../lib/query/rpc", () => {
     me: vi.fn(async () => ({})),
     // This server receives no email, so the panel offers no address.
     bots: { emailAddress: vi.fn(async () => null), get: vi.fn(async () => bot) },
+    // No routine about to run, so the avatar keeps its hands down.
+    routines: { list: vi.fn(async () => []) },
   };
   return {
     rpc,
