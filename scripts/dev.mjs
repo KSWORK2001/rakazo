@@ -17,6 +17,13 @@
 // DATA_DIR resolves in the main checkout, so checkouts sharing the database share its files.
 // Branch databases, and their copied files, are dropped once the branch is deleted or merged.
 //
+// With no `.env`, a worktree copies the main checkout's and a fresh clone writes one from
+// `.env.example` with new random secrets, so the first run needs no editing.
+// RAKAZO_DEV_POSTGRES=local uses the local Postgres install even when Docker is installed.
+// `pnpm dev --demo` starts a throwaway server instead: scripted bot replies with no model key, a
+// fake computer, and a demo account the sign-in page offers, in a database of its own that is
+// made fresh on each start, so it never touches your other data.
+//
 // RAKAZO_DEV_TAILNET=1 also serves the web app over HTTPS to your other Tailscale devices, at
 // https://<this machine>.<tailnet>.ts.net:<web port>. Everything still listens on loopback; the
 // Tailscale daemon forwards to it, so only devices signed in to your tailnet can reach it.
@@ -45,6 +52,7 @@ import {
   branchDatabaseName,
   branchDatabaseOwner,
 } from "./dev-branch-databases.ts";
+import { devEnvFromExample } from "./dev-env.mjs";
 import { runPnpm, spawnPnpm } from "./pnpm.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -67,12 +75,26 @@ const MANAGED = {
 };
 const TAILSCALE_APP_CLI = "/Applications/Tailscale.app/Contents/MacOS/Tailscale";
 const SERVICES = ["@rakazo/api", "@rakazo/worker", "@rakazo/web", "@rakazo/sandbox-supervisor"];
+const DEMO_ACCOUNT = { email: "demo@example.test", password: "demo-password-1234" };
+const demo = process.argv.includes("--demo");
 
-const fileEnv = existsSync(path.join(root, ".env"))
-  ? dotenv.parse(readFileSync(path.join(root, ".env")))
-  : {};
-const setting = (name) => process.env[name] ?? fileEnv[name];
 const log = (message) => process.stdout.write(`[dev] ${message}\n`);
+const envFile = path.join(root, ".env");
+if (!existsSync(envFile)) {
+  execFileSync(process.execPath, [path.join(root, "scripts/setup-worktree.mjs")], {
+    cwd: root,
+    stdio: "inherit",
+  });
+}
+if (!existsSync(envFile)) {
+  // Never write secrets to a path Git would track.
+  execFileSync("git", ["check-ignore", "-q", envFile], { cwd: root });
+  const example = readFileSync(path.join(root, ".env.example"), "utf8");
+  writeFileSync(envFile, devEnvFromExample(example), { flag: "wx", mode: 0o600 });
+  log("Created .env from .env.example with new random secrets");
+}
+const fileEnv = dotenv.parse(readFileSync(envFile));
+const setting = (name) => process.env[name] ?? fileEnv[name];
 
 // A command that runs another with secrets added to its environment, such as a secrets manager's
 // `run --`. Values it adds win over `.env`.
@@ -229,6 +251,11 @@ async function startLocalPostgres() {
   const adminUrl = withDatabase(connection.migrationUrl, "postgres");
   if (!(await connects(adminUrl))) {
     const bin = localPostgresBin();
+    if (!bin && preferLocalPostgres()) {
+      throw new Error(
+        "RAKAZO_DEV_POSTGRES=local, but no local Postgres install (postgres, initdb and pg_ctl) was found. Install one, for example `brew install postgresql@18`.",
+      );
+    }
     if (!bin) {
       throw new Error(
         "No DATABASE_URL in .env, and neither Docker nor a local Postgres install (postgres, initdb and pg_ctl) is available. Start Docker or install Postgres.",
@@ -297,7 +324,12 @@ async function startDockerDesktop() {
   );
 }
 
+function preferLocalPostgres() {
+  return setting("RAKAZO_DEV_POSTGRES") === "local";
+}
+
 async function startManagedPostgres() {
+  if (preferLocalPostgres()) return startLocalPostgres();
   if (!dockerRunning() && !(await startDockerDesktop())) return startLocalPostgres();
   const state = (() => {
     try {
@@ -518,6 +550,53 @@ async function pruneBranchDatabases(shared, sharedDataDir, onMain, keep) {
   }
 }
 
+/** The demo's own database and files, made fresh on each start. */
+async function demoDatabase(shared, sharedDataDir) {
+  const name = `${new URL(shared.migrationUrl).pathname.slice(1)}_demo`;
+  const owner = new Client({ connectionString: shared.migrationUrl });
+  await owner.connect();
+  try {
+    await owner.query(`DROP DATABASE IF EXISTS ${owner.escapeIdentifier(name)}`);
+    await owner.query(`CREATE DATABASE ${owner.escapeIdentifier(name)}`);
+  } catch (error) {
+    if (error.code !== "55006") throw error;
+    throw new Error("Another pnpm dev --demo is running. Stop it, then try again.");
+  } finally {
+    await owner.end();
+  }
+  const dataDir = path.join(path.dirname(sharedDataDir), ".rakazo-dev-demo", "data");
+  rmSync(path.dirname(dataDir), { recursive: true, force: true });
+  log("Started a fresh demo database");
+  return branchConnection(shared, name, dataDir);
+}
+
+/** Waits until the API and web app answer, then says where to go; gives up after five minutes. */
+async function announceWhenReady(apiUrl, webUrl, openUrl) {
+  const answers = (url) =>
+    fetch(url).then(
+      (response) => response.ok,
+      () => false,
+    );
+  for (let attempt = 0; attempt < 600; attempt += 1) {
+    if ((await answers(`${apiUrl}/health`)) && (await answers(webUrl))) {
+      if (demo) await createDemoAccount(apiUrl, webUrl);
+      log(`Ready: open ${openUrl}`);
+      if (demo) log(`Choose "Sign in with demo account" (${DEMO_ACCOUNT.email})`);
+      return;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 500));
+  }
+}
+
+async function createDemoAccount(apiUrl, webUrl) {
+  const response = await fetch(`${apiUrl}/api/auth/sign-up/email`, {
+    method: "POST",
+    headers: { "content-type": "application/json", origin: new URL(webUrl).origin },
+    body: JSON.stringify({ ...DEMO_ACCOUNT, name: "Demo" }),
+  });
+  if (!response.ok) log(`Could not create the demo account (${response.status})`);
+}
+
 function tailscaleCli() {
   for (const cli of ["tailscale", TAILSCALE_APP_CLI]) {
     try {
@@ -582,7 +661,18 @@ let database = shared;
 const onMain = mainMigrations();
 const pending = branchOnlyMigrations(onMain);
 await pruneBranchDatabases(shared, sharedDataDir, onMain, pending.length ? currentBranch() : null);
-if (pending.length) {
+if (demo) {
+  database = await demoDatabase(shared, sharedDataDir);
+  Object.assign(env, {
+    AGENT_RUNTIME: "scripted",
+    SANDBOX_PROVIDER: "fake",
+    RAKAZO_LIVE_MODEL_CATALOG: "off",
+    SIGNUPS_ENABLED: "true",
+    SIGNUP_ALLOWLIST: "",
+    DEMO_ACCOUNT_EMAIL: DEMO_ACCOUNT.email,
+    DEMO_ACCOUNT_PASSWORD: DEMO_ACCOUNT.password,
+  });
+} else if (pending.length) {
   log(`This branch adds ${pending.length} migration(s), so it gets its own database`);
   database = await branchDatabase(shared, sharedDataDir);
 }
@@ -620,8 +710,10 @@ if (/^(1|true)$/i.test(setting("RAKAZO_DEV_TAILNET") ?? "")) {
     .join(",");
 }
 
+const webUrl = `http://127.0.0.1:${env.WEB_PORT ?? setting("WEB_PORT") ?? DEFAULT_PORTS.web}`;
+const apiUrl = env.API_URL ?? setting("API_URL") ?? `http://127.0.0.1:${DEFAULT_PORTS.api}`;
 if (tailnet) log(`Open ${tailnet.origin} from any device on your tailnet`);
-else if (ports) log(`Open http://127.0.0.1:${ports.web}`);
+void announceWhenReady(apiUrl, webUrl, tailnet?.origin ?? webUrl);
 const turbo = spawnPnpm(
   ["exec", "turbo", "dev", "--env-mode=loose", ...SERVICES.map((name) => `--filter=${name}`)],
   { cwd: root, env, stdio: "inherit" },

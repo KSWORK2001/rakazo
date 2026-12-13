@@ -149,11 +149,27 @@ or [deploy to Render](https://render.com/deploy?repo=https://github.com/elie222/
 ## Local development (source checkout)
 
 You need Node.js 24.15.0 or newer in the 24.x line, or Node.js 26+; pnpm 12;
-and Docker. Node.js 25.x is not supported.
+and Docker or an installed Postgres for the database. Bot computers need Docker. Node.js 25.x is
+not supported.
+
+To just try it, with no model key and no setup:
 
 ```bash
 git clone https://github.com/elie222/rakazo.git
 cd rakazo
+pnpm install
+pnpm dev --demo
+```
+
+`pnpm dev --demo` starts a throwaway server with scripted bot replies and a demo account, in a
+database of its own that starts fresh each time. Open the address it prints when it says it is
+ready, and choose **Sign in with demo account**.
+
+For real use, `pnpm dev` writes `.env` from `.env.example` on its first run, with new random
+secrets and its own local Postgres, so it starts with no editing. A git worktree copies the main
+checkout's `.env` instead. To set things up yourself:
+
+```bash
 cp .env.example .env
 ```
 
@@ -191,13 +207,13 @@ pnpm dev
 
 `pnpm dev` uses the Postgres in `DATABASE_URL` when it accepts a connection. Otherwise it starts a
 local `rakazo-dev-postgres` container with Docker, and every checkout reuses that one. Without
-Docker, it runs a local Postgres cluster with your installed Postgres (on `PATH` or from Homebrew)
-instead, also shared by every checkout. It applies
+Docker, or with `RAKAZO_DEV_POSTGRES=local` in `.env`, it runs a local Postgres cluster with your
+installed Postgres (on `PATH` or from Homebrew) instead, also shared by every checkout. It applies
 migrations and generates the Prisma client before starting. A branch that adds migrations main
 doesn't have gets its own database on the same server, copied from the shared one when possible,
 so unmerged schema changes stay out of it. When the default ports are taken, for example by
-another git worktree, it moves to the next free block and prints the URL. Set `WEB_PORT` and
-`API_PORT` to choose ports yourself.
+another git worktree, it moves to the next free block. Once everything answers, it prints
+`Ready: open <address>`. Set `WEB_PORT` and `API_PORT` to choose ports yourself.
 
 To try a checkout from your phone or another computer, install [Tailscale](https://tailscale.com)
 on each device and set `RAKAZO_DEV_TAILNET=1` in `.env`. `pnpm dev` then serves the web app over
