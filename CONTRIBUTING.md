@@ -15,7 +15,8 @@ Worktrees attached to a bare repository skip copying because there is no origina
 The source must be a Git-ignored regular file; symbolic links are rejected.
 Settings such as `RAKAZO_DEV_TAILNET=1` are inherited only when you enabled them locally;
 the setup command does not enable sharing or change any settings. If the main checkout
-has no `.env`, development uses its usual defaults.
+has no `.env`, `pnpm dev` writes one there from `.env.example`, with new random secrets, and
+the worktree copies it.
 
 In T3 Code, import the worktree setup action from the repository's `t3.json` in project
 settings. It runs on worktree creation with T3's default timing. Existing worktrees keep their
