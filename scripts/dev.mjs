@@ -76,22 +76,25 @@ const MANAGED = {
 const TAILSCALE_APP_CLI = "/Applications/Tailscale.app/Contents/MacOS/Tailscale";
 const SERVICES = ["@rakazo/api", "@rakazo/worker", "@rakazo/web", "@rakazo/sandbox-supervisor"];
 const DEMO_ACCOUNT = { email: "demo@example.test", password: "demo-password-1234" };
+const DEMO_DATABASE_COMMENT = "rakazo dev demo";
 const demo = process.argv.includes("--demo");
 
 const log = (message) => process.stdout.write(`[dev] ${message}\n`);
 const envFile = path.join(root, ".env");
 if (!existsSync(envFile)) {
-  execFileSync(process.execPath, [path.join(root, "scripts/setup-worktree.mjs")], {
-    cwd: root,
-    stdio: "inherit",
-  });
-}
-if (!existsSync(envFile)) {
-  // Never write secrets to a path Git would track.
-  execFileSync("git", ["check-ignore", "-q", envFile], { cwd: root });
-  const example = readFileSync(path.join(root, ".env.example"), "utf8");
-  writeFileSync(envFile, devEnvFromExample(example), { flag: "wx", mode: 0o600 });
-  log("Created .env from .env.example with new random secrets");
+  // Every checkout shares one database, so the first .env is written in the main checkout and
+  // worktrees copy it: one set of secrets for all. Git lists the main checkout first.
+  const primary = run("git", ["worktree", "list", "--porcelain", "-z"], { cwd: root })
+    .split("\0\0", 1)[0]
+    .split("\0");
+  const home = primary.includes("bare") ? root : primary[0].slice("worktree ".length);
+  if (!existsSync(path.join(home, ".env"))) writeFirstEnv(home);
+  if (!existsSync(envFile)) {
+    execFileSync(process.execPath, [path.join(root, "scripts/setup-worktree.mjs")], {
+      cwd: root,
+      stdio: "inherit",
+    });
+  }
 }
 const fileEnv = dotenv.parse(readFileSync(envFile));
 const setting = (name) => process.env[name] ?? fileEnv[name];
@@ -117,6 +120,21 @@ if (runWith && !setting("RAKAZO_DEV_RUNNING_WITH")) {
   process.removeAllListeners(signal);
   process.kill(process.pid, signal);
   await new Promise(() => {});
+}
+
+/** Writes `.env` in `checkout` from `.env.example`, never where Git would track it. */
+function writeFirstEnv(checkout) {
+  const file = path.join(checkout, ".env");
+  try {
+    run("git", ["check-ignore", "-q", file], { cwd: checkout });
+  } catch {
+    throw new Error(
+      `${file} is not ignored by Git, so pnpm dev won't write secrets there. Create it yourself from .env.example.`,
+    );
+  }
+  const example = readFileSync(path.join(checkout, ".env.example"), "utf8");
+  writeFileSync(file, devEnvFromExample(example), { flag: "wx", mode: 0o600 });
+  log(`Created ${file} from .env.example with new random secrets`);
 }
 
 function run(command, args, options = {}) {
@@ -550,19 +568,41 @@ async function pruneBranchDatabases(shared, sharedDataDir, onMain, keep) {
   }
 }
 
-/** The demo's own database and files, made fresh on each start. */
+/**
+ * The demo's own database and files, made fresh on each start. Only a database this script
+ * tagged as its demo is ever dropped, and a lock held while this process runs keeps a second
+ * demo from resetting it.
+ */
 async function demoDatabase(shared, sharedDataDir) {
   const name = `${new URL(shared.migrationUrl).pathname.slice(1)}_demo`;
   const owner = new Client({ connectionString: shared.migrationUrl });
+  owner.on("error", () => {}); // The lock ends with the connection; nothing else uses it.
   await owner.connect();
+  const fail = async (message) => {
+    await owner.end();
+    throw new Error(message);
+  };
+  const { rows } = await owner.query("SELECT pg_try_advisory_lock(hashtext($1)) AS locked", [name]);
+  if (!rows[0].locked) await fail("Another pnpm dev --demo is running. Stop it, then try again.");
+  const existing = await owner.query(
+    `SELECT shobj_description(oid, 'pg_database') AS comment FROM pg_database WHERE datname = $1`,
+    [name],
+  );
+  if (existing.rowCount && existing.rows[0].comment !== DEMO_DATABASE_COMMENT) {
+    await fail(
+      `A database named ${name} exists that pnpm dev did not create, so --demo leaves it alone.`,
+    );
+  }
   try {
     await owner.query(`DROP DATABASE IF EXISTS ${owner.escapeIdentifier(name)}`);
     await owner.query(`CREATE DATABASE ${owner.escapeIdentifier(name)}`);
+    await owner.query(
+      `COMMENT ON DATABASE ${owner.escapeIdentifier(name)} IS ${owner.escapeLiteral(DEMO_DATABASE_COMMENT)}`,
+    );
   } catch (error) {
+    await owner.end();
     if (error.code !== "55006") throw error;
     throw new Error("Another pnpm dev --demo is running. Stop it, then try again.");
-  } finally {
-    await owner.end();
   }
   const dataDir = path.join(path.dirname(sharedDataDir), ".rakazo-dev-demo", "data");
   rmSync(path.dirname(dataDir), { recursive: true, force: true });
@@ -571,29 +611,30 @@ async function demoDatabase(shared, sharedDataDir) {
 }
 
 /** Waits until the API and web app answer, then says where to go; gives up after five minutes. */
-async function announceWhenReady(apiUrl, webUrl, openUrl) {
+async function announceWhenReady({ apiUrl, webUrl, openUrl, origin }) {
   const answers = (url) =>
-    fetch(url).then(
+    fetch(url, { signal: AbortSignal.timeout(2000) }).then(
       (response) => response.ok,
       () => false,
     );
   for (let attempt = 0; attempt < 600; attempt += 1) {
     if ((await answers(`${apiUrl}/health`)) && (await answers(webUrl))) {
-      if (demo) await createDemoAccount(apiUrl, webUrl);
+      if (demo) await createDemoAccount(apiUrl, origin);
       log(`Ready: open ${openUrl}`);
       if (demo) log(`Choose "Sign in with demo account" (${DEMO_ACCOUNT.email})`);
       return;
     }
     await new Promise((resolve) => setTimeout(resolve, 500));
   }
+  log(`Still starting after five minutes; check the logs above. It will be at ${openUrl}`);
 }
 
-async function createDemoAccount(apiUrl, webUrl) {
+async function createDemoAccount(apiUrl, origin) {
   const response = await fetch(`${apiUrl}/api/auth/sign-up/email`, {
     method: "POST",
-    headers: { "content-type": "application/json", origin: new URL(webUrl).origin },
+    headers: { "content-type": "application/json", origin },
     body: JSON.stringify({ ...DEMO_ACCOUNT, name: "Demo" }),
-  });
+  }).catch((error) => ({ ok: false, status: error.message }));
   if (!response.ok) log(`Could not create the demo account (${response.status})`);
 }
 
@@ -711,9 +752,18 @@ if (/^(1|true)$/i.test(setting("RAKAZO_DEV_TAILNET") ?? "")) {
 }
 
 const webUrl = `http://127.0.0.1:${env.WEB_PORT ?? setting("WEB_PORT") ?? DEFAULT_PORTS.web}`;
-const apiUrl = env.API_URL ?? setting("API_URL") ?? `http://127.0.0.1:${DEFAULT_PORTS.api}`;
+const apiUrl =
+  env.API_URL ??
+  setting("API_URL") ??
+  `http://127.0.0.1:${setting("API_PORT") ?? DEFAULT_PORTS.api}`;
 if (tailnet) log(`Open ${tailnet.origin} from any device on your tailnet`);
-void announceWhenReady(apiUrl, webUrl, tailnet?.origin ?? webUrl);
+void announceWhenReady({
+  apiUrl,
+  webUrl,
+  openUrl: tailnet?.origin ?? webUrl,
+  // The origin the server trusts for sign-in, which the tailnet replaces.
+  origin: new URL(env.WEB_ORIGIN ?? setting("WEB_ORIGIN") ?? webUrl).origin,
+});
 const turbo = spawnPnpm(
   ["exec", "turbo", "dev", "--env-mode=loose", ...SERVICES.map((name) => `--filter=${name}`)],
   { cwd: root, env, stdio: "inherit" },
