@@ -91,7 +91,10 @@ export interface BotAvatarProps {
   className?: string;
   /** The eyes follow the mouse: for the chat list, the chat header and the bot's panel. */
   gaze?: boolean;
-  /** The bot wants the person (see `avatarRaisesHand`): a drawn avatar raises a hand. */
+  /**
+   * The bot wants the person (see `avatarRaisesHand`): a drawn avatar raises a hand. Pass it,
+   * even false, wherever it can change, so the avatar keeps its place when the hand moves.
+   */
   raised?: boolean;
 }
 
@@ -104,7 +107,7 @@ export const BotAvatar = memo(function BotAvatar({
   identity = "",
   className,
   gaze = false,
-  raised = false,
+  raised,
 }: BotAvatarProps) {
   const isWorking = isRunWorking(status);
   const [failedImage, setFailedImage] = useState<string>();
@@ -162,12 +165,12 @@ export const BotAvatar = memo(function BotAvatar({
   }
 
   const drawn = (avatar: ReactElement) =>
-    raised ? (
-      <RaisedHand color={colorDef.hex} size={size}>
+    raised === undefined ? (
+      avatar
+    ) : (
+      <RaisedHand raised={raised} color={colorDef.hex} size={size}>
         {avatar}
       </RaisedHand>
-    ) : (
-      avatar
     );
 
   if (shapeIndex === undefined && avatarSet === "rakazo") {
@@ -285,7 +288,7 @@ function MascotAvatar({
     () => false,
   );
   const { ref, visible } = useAvatarMotionVisibility(!reducedMotion);
-  // Too small to read a breath, a blink or a look: the avatar beside a message, a picker's option.
+  // Too small to read a breath, a blink or a look: the avatar beside a message.
   const alive = size > AVATAR_STILL_MAX_SIZE;
   useAvatarGaze(ref, gaze && alive && !reducedMotion);
   const morphMs = 4800 + (seed % 24) * 100;
@@ -306,6 +309,16 @@ function MascotAvatar({
     svg.setCurrentTime?.(((avatarSharedTimeMs() + phaseMs) % morphMs) / 1000);
   }, [ref, visible, isWorking, reducedMotion, morphMs, phaseMs]);
   const eyeOrigin = `${(eyes.leftCx + eyes.rightCx) / 2}px ${eyes.cy}px`;
+  // Only a working body (and its sheen) morphs, on the svg clock the effect above sets.
+  const morphing =
+    morph && !reducedMotion && isWorking ? (
+      <animate
+        attributeName="d"
+        values={`${body};${morph};${body}`}
+        dur={`${morphMs}ms`}
+        repeatCount="indefinite"
+      />
+    ) : null;
   const unit = viewBoxWidth(viewBox) / viewBoxWidth(ORGANIC_AVATAR_VIEWBOX);
 
   return (
@@ -357,15 +370,7 @@ function MascotAvatar({
             } as CSSProperties
           }
         >
-          {/* Only a working body morphs, on the svg clock the effect above sets. */}
-          {morph && !reducedMotion && mode === "working" && isWorking ? (
-            <animate
-              attributeName="d"
-              values={`${body};${morph};${body}`}
-              dur={`${morphMs}ms`}
-              repeatCount="indefinite"
-            />
-          ) : null}
+          {mode === "working" ? morphing : null}
         </path>,
         <path
           key={`${mode}-sheen`}
@@ -374,14 +379,7 @@ function MascotAvatar({
           fill={`url(#${sheen})`}
           style={{ "--rakazo-mascot-path": `path("${body}")` } as CSSProperties}
         >
-          {morph && !reducedMotion && mode === "working" && isWorking ? (
-            <animate
-              attributeName="d"
-              values={`${body};${morph};${body}`}
-              dur={`${morphMs}ms`}
-              repeatCount="indefinite"
-            />
-          ) : null}
+          {mode === "working" ? morphing : null}
         </path>,
       ])}
       <g transform={`rotate(${eyeTilt})`}>

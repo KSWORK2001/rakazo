@@ -31,53 +31,64 @@ function HandShape({ fill, outline }: { fill: string; outline?: boolean }) {
 }
 
 /**
- * A hand in the bot's colour, raised from its shoulder beside `children` (the avatar) and
- * waving now and then. The hand's box is twice the arm's height with the shoulder at its
- * centre, so the wave turns about the shoulder.
+ * Holds `children` (the avatar) and, while `raised`, a hand in the bot's colour raised from
+ * its shoulder, waving now and then. The avatar stays mounted as the hand comes and goes.
  */
 export function RaisedHand({
+  raised,
   color,
   size,
   children,
 }: {
+  raised: boolean;
   color: string;
   size: number;
   children: ReactNode;
 }) {
-  const sheen = `rakazo-hand-sheen-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
     <span
       className="rakazo-raised-hand-anchor relative inline-flex shrink-0"
       style={{ width: size, height: size }}
     >
       {children}
-      <span
-        className="rakazo-raised-hand pointer-events-none absolute"
-        data-testid="raised-hand"
-        aria-hidden="true"
-        style={{ left: -size * 0.06, top: -size * 0.24, width: size * 0.5, height: size * 1.25 }}
-      >
-        <svg className="rakazo-raised-hand-wave block size-full" viewBox="0 0 40 100">
-          <defs>
-            <radialGradient id={sheen} cx="35%" cy="25%" r="85%">
-              <stop offset="0%" stopColor="white" stopOpacity={0.5} />
-              <stop offset="45%" stopColor="white" stopOpacity={0.06} />
-              <stop offset="100%" stopColor="black" stopOpacity={0.26} />
-            </radialGradient>
-          </defs>
-          <line
-            x1={20}
-            y1={50}
-            x2={20}
-            y2={33}
-            stroke={color}
-            strokeWidth={9}
-            strokeLinecap="round"
-          />
-          <HandShape fill={color} outline />
-          <HandShape fill={`url(#${sheen})`} />
-        </svg>
-      </span>
+      {raised ? <Hand color={color} size={size} /> : null}
+    </span>
+  );
+}
+
+/**
+ * The hand. Its box is twice the arm's height with the shoulder at its centre, so the wave
+ * turns about the shoulder.
+ */
+function Hand({ color, size }: { color: string; size: number }) {
+  const sheen = `rakazo-hand-sheen-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  return (
+    <span
+      className="rakazo-raised-hand pointer-events-none absolute"
+      data-testid="raised-hand"
+      aria-hidden="true"
+      style={{ left: -size * 0.06, top: -size * 0.24, width: size * 0.5, height: size * 1.25 }}
+    >
+      <svg className="rakazo-raised-hand-wave block size-full" viewBox="0 0 40 100">
+        <defs>
+          <radialGradient id={sheen} cx="35%" cy="25%" r="85%">
+            <stop offset="0%" stopColor="white" stopOpacity={0.5} />
+            <stop offset="45%" stopColor="white" stopOpacity={0.06} />
+            <stop offset="100%" stopColor="black" stopOpacity={0.26} />
+          </radialGradient>
+        </defs>
+        <line
+          x1={20}
+          y1={50}
+          x2={20}
+          y2={33}
+          stroke={color}
+          strokeWidth={9}
+          strokeLinecap="round"
+        />
+        <HandShape fill={color} outline />
+        <HandShape fill={`url(#${sheen})`} />
+      </svg>
     </span>
   );
 }

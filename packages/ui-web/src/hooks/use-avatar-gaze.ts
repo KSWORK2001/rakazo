@@ -16,18 +16,23 @@ function onPointerMove(event: PointerEvent) {
 
 function look() {
   frame = 0;
-  if (pointer) for (const element of watched.keys()) lookAt(element, pointer);
+  if (pointer) lookAt([...watched.keys()], pointer);
 }
 
-function lookAt(element: SVGElement, at: { x: number; y: number }) {
-  const box = element.getBoundingClientRect();
-  if (box.width === 0) return;
-  const gaze = avatarGaze(at.x - box.left - box.width / 2, at.y - box.top - box.height / 2);
-  const key = `${gaze.x} ${gaze.y}`;
-  if (watched.get(element) === key) return;
-  watched.set(element, key);
-  element.style.setProperty("--rakazo-gaze-x", String(gaze.x));
-  element.style.setProperty("--rakazo-gaze-y", String(gaze.y));
+/** Measures every avatar first, then writes, so one write does not force the next layout. */
+function lookAt(elements: SVGElement[], at: { x: number; y: number }) {
+  const looks = elements.flatMap((element) => {
+    const box = element.getBoundingClientRect();
+    if (box.width === 0) return [];
+    const gaze = avatarGaze(at.x - box.left - box.width / 2, at.y - box.top - box.height / 2);
+    const key = `${gaze.x} ${gaze.y}`;
+    return watched.get(element) === key ? [] : [{ element, gaze, key }];
+  });
+  for (const { element, gaze, key } of looks) {
+    watched.set(element, key);
+    element.style.setProperty("--rakazo-gaze-x", String(gaze.x));
+    element.style.setProperty("--rakazo-gaze-y", String(gaze.y));
+  }
 }
 
 /**
@@ -42,7 +47,7 @@ export function useAvatarGaze(ref: RefObject<SVGElement | null>, enabled: boolea
     if (watched.size === 0)
       window.addEventListener("pointermove", onPointerMove, { passive: true });
     watched.set(element, "");
-    if (pointer) lookAt(element, pointer);
+    if (pointer) lookAt([element], pointer);
     return () => {
       watched.delete(element);
       element.style.removeProperty("--rakazo-gaze-x");

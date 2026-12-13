@@ -1,7 +1,6 @@
-import { useTimeout } from "@rakazo/chat-ui/hooks";
+import { useBriefingNow } from "@rakazo/chat-ui/hooks";
 import type { Routine } from "@rakazo/contracts";
-import { briefingRecheckMs, briefingSoon, nextBriefingAt } from "@rakazo/core";
-import { useState } from "react";
+import { briefingSoon, nextBriefingAt } from "@rakazo/core";
 
 /**
  * Whether the next of a bot's routines runs soon. Re-read as it crosses into or out of that
@@ -9,8 +8,6 @@ import { useState } from "react";
  */
 export function useRoutinesBriefingSoon(routines: readonly Routine[] | undefined): boolean {
   const at = nextBriefingAt(routines ?? []);
-  const [now, setNow] = useState(Date.now);
-  const recheckMs = briefingRecheckMs(at === undefined ? [] : [at], now);
-  useTimeout(() => setNow(Date.now()), recheckMs, now);
+  const now = useBriefingNow(at === undefined ? [] : [at]);
   return briefingSoon(at, now);
 }

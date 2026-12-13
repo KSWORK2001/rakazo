@@ -146,24 +146,28 @@ export interface BotAvatarProps {
   motion?: AvatarMotionMode;
   composing?: boolean;
   pokeable?: boolean;
-  /** The bot wants the person (see `avatarRaisesHand`): a drawn avatar raises a hand. */
+  /**
+   * The bot wants the person (see `avatarRaisesHand`): a drawn avatar raises a hand. Pass it,
+   * even false, wherever it can change, so the avatar keeps its place when the hand moves.
+   */
   raised?: boolean;
 }
 
 const DEFAULT_SIZE = 54;
 
 /** Missing set metadata deliberately preserves every existing avatar. */
-export const BotAvatar = memo(function BotAvatar({ raised = false, ...props }: BotAvatarProps) {
+export const BotAvatar = memo(function BotAvatar({ raised, ...props }: BotAvatarProps) {
   const avatar = usesLogoAvatar(props) ? (
     <RakazoBotAvatar {...props} />
   ) : (
     <LegacyBotAvatar {...props} />
   );
   const parsed = mobileBotAvatarPresentation(props.color);
-  if (!raised || parsed.kind === "image") return avatar;
+  if (raised === undefined) return avatar;
   return (
     <RaisedHand
-      color={parsed.kind === "other" ? props.color : parsed.color}
+      raised={raised && parsed.kind !== "image"}
+      color={"color" in parsed ? parsed.color : props.color}
       size={props.size ?? DEFAULT_SIZE}
     >
       {avatar}

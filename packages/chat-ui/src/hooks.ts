@@ -1,5 +1,5 @@
 import type { ListSearchOptions } from "@rakazo/core";
-import { listSearch } from "@rakazo/core";
+import { briefingRecheckMs, listSearch } from "@rakazo/core";
 import { useEffect, useEffectEvent, useState } from "react";
 
 /**
@@ -13,6 +13,16 @@ export function useTimeout(callback: () => void, ms: number | null, restartKey?:
     const timer = setTimeout(() => fire(), ms);
     return () => clearTimeout(timer);
   }, [ms, restartKey]);
+}
+
+/**
+ * `Date.now()`, refreshed only when a routine at one of `ats` crosses into or out of the
+ * window that raises its bot's hand (`briefingSoon`), not on a timer.
+ */
+export function useBriefingNow(ats: readonly number[]): number {
+  const [now, setNow] = useState(Date.now);
+  useTimeout(() => setNow(Date.now()), briefingRecheckMs(ats, now), now);
+  return now;
 }
 
 /** `Date.now()`, refreshed every `ms` while it is not `null` and at once when it resumes. */

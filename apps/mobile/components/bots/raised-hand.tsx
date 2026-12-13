@@ -50,19 +50,33 @@ function HandShape({ fill, outline }: { fill: string; outline?: string }) {
 }
 
 /**
- * A hand in the bot's colour, raised from its shoulder beside `children` (the avatar) and
- * waving now and then. The hand's box is twice the arm's height with the shoulder at its
- * centre, so the wave turns about the shoulder.
+ * Holds `children` (the avatar) and, while `raised`, a hand in the bot's colour raised from
+ * its shoulder, waving now and then. The avatar stays mounted as the hand comes and goes.
  */
 export function RaisedHand({
+  raised,
   color,
   size,
   children,
 }: {
+  raised: boolean;
   color: string;
   size: number;
   children: ReactNode;
 }) {
+  return (
+    <View style={{ width: size, height: size }}>
+      {children}
+      {raised ? <Hand color={color} size={size} /> : null}
+    </View>
+  );
+}
+
+/**
+ * The hand. Its box is twice the arm's height with the shoulder at its centre, so the wave
+ * turns about the shoulder.
+ */
+function Hand({ color, size }: { color: string; size: number }) {
   const sheen = `hand-sheen-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const dark = useResolvedAppearance() === "dark";
   const reducedMotion = useReducedMotion();
@@ -102,44 +116,41 @@ export function RaisedHand({
     ],
   }));
   return (
-    <View style={{ width: size, height: size }}>
-      {children}
-      <Animated.View
-        pointerEvents="none"
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-        style={[
-          {
-            position: "absolute",
-            left: -size * 0.06,
-            top: -size * 0.24,
-            width: size * 0.5,
-            height,
-          },
-          style,
-        ]}
-      >
-        <Svg width={size * 0.5} height={height} viewBox="0 0 40 100">
-          <Defs>
-            <RadialGradient id={sheen} cx="35%" cy="25%" r="85%">
-              <Stop offset="0%" stopColor="white" stopOpacity={0.5} />
-              <Stop offset="45%" stopColor="white" stopOpacity={0.06} />
-              <Stop offset="100%" stopColor="black" stopOpacity={0.26} />
-            </RadialGradient>
-          </Defs>
-          <Line
-            x1={20}
-            y1={50}
-            x2={20}
-            y2={33}
-            stroke={color}
-            strokeWidth={9}
-            strokeLinecap="round"
-          />
-          <HandShape fill={color} outline={dark ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.15)"} />
-          <HandShape fill={`url(#${sheen})`} />
-        </Svg>
-      </Animated.View>
-    </View>
+    <Animated.View
+      pointerEvents="none"
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+      style={[
+        {
+          position: "absolute",
+          left: -size * 0.06,
+          top: -size * 0.24,
+          width: size * 0.5,
+          height,
+        },
+        style,
+      ]}
+    >
+      <Svg width={size * 0.5} height={height} viewBox="0 0 40 100">
+        <Defs>
+          <RadialGradient id={sheen} cx="35%" cy="25%" r="85%">
+            <Stop offset="0%" stopColor="white" stopOpacity={0.5} />
+            <Stop offset="45%" stopColor="white" stopOpacity={0.06} />
+            <Stop offset="100%" stopColor="black" stopOpacity={0.26} />
+          </RadialGradient>
+        </Defs>
+        <Line
+          x1={20}
+          y1={50}
+          x2={20}
+          y2={33}
+          stroke={color}
+          strokeWidth={9}
+          strokeLinecap="round"
+        />
+        <HandShape fill={color} outline={dark ? "rgba(255,255,255,0.2)" : "rgba(0,0,0,0.15)"} />
+        <HandShape fill={`url(#${sheen})`} />
+      </Svg>
+    </Animated.View>
   );
 }

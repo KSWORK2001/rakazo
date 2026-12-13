@@ -33,7 +33,7 @@ export function avatarLifeState(
 
 /**
  * How an avatar is allowed to move:
- * - static: always a picture (the default: profiles, pickers, group faces);
+ * - static: always a picture (the default: pickers, group faces);
  * - lazy: a picture at rest, moving while its bot is busy;
  * - live: blinks and breathes at rest too (inbox rows, the chat title, the bot's profile, the
  *   call card);
@@ -44,7 +44,8 @@ export type AvatarMotionMode = "static" | "lazy" | "live" | "running";
 /**
  * How an avatar moves right now:
  * - still: a picture;
- * - parked: no motion, but it blinks (a live avatar at rest, or anything under Reduce Motion);
+ * - parked: no clips, but it blinks, and a live avatar at rest also breathes unless Reduce Motion
+ *   is on (a live avatar at rest, or anything under Reduce Motion);
  * - running: it plays its clips.
  */
 export type AvatarClock = "still" | "parked" | "running";

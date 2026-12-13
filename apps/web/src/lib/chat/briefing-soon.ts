@@ -1,8 +1,8 @@
-import { useTimeout } from "@rakazo/chat-ui/hooks";
+import { useBriefingNow } from "@rakazo/chat-ui/hooks";
 import type { Routine } from "@rakazo/contracts";
-import { briefingRecheckMs, briefingSoon, nextBriefingAt } from "@rakazo/core";
+import { briefingSoon, nextBriefingAt } from "@rakazo/core";
 import { useQueries } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { queryClient, useSpaceQueries } from "../query/query";
 
 function routineLists(results: Array<{ data?: Routine[] }>) {
@@ -34,12 +34,7 @@ export function useBriefingSoon(botIds: readonly string[]): ReadonlySet<string> 
       }),
     [botIds, lists],
   );
-  const [now, setNow] = useState(Date.now);
-  const recheckMs = briefingRecheckMs(
-    nextRuns.map(([, at]) => at),
-    now,
-  );
-  useTimeout(() => setNow(Date.now()), recheckMs, now);
+  const now = useBriefingNow(nextRuns.map(([, at]) => at));
   return useMemo(
     () => new Set(nextRuns.filter(([, at]) => briefingSoon(at, now)).map(([botId]) => botId)),
     [nextRuns, now],

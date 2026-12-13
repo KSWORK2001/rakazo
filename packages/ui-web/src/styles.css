@@ -314,7 +314,6 @@
   animation: rakazo-mascot-ring 1.35s ease-in-out infinite;
 }
 
-/* Idle, offscreen and hidden avatars hold still: SVG motion repaints on the main thread. */
 /* A resting avatar breathes and blinks, each bot on its own beat (the shared avatar clock). */
 .rakazo-mascot-avatar[data-alive="true"][data-working="false"] {
   animation: rakazo-mascot-breathe 4.8s ease-in-out infinite;
@@ -338,6 +337,7 @@
   transition: translate 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+/* Offscreen and hidden avatars hold still: SVG motion repaints on the main thread. */
 .rakazo-mascot-avatar[data-paused="true"],
 .rakazo-mascot-avatar[data-paused="true"] .rakazo-mascot-avatar-body,
 .rakazo-mascot-avatar[data-paused="true"] .rakazo-mascot-avatar-eyes,
@@ -377,6 +377,11 @@
 .rakazo-raised-hand-wave {
   transform-origin: 50% 50%;
   animation: rakazo-hand-wave 3.4s ease-in-out 320ms infinite;
+}
+
+/* The hand rests with its avatar while that is offscreen or hidden. */
+.rakazo-raised-hand-anchor:has([data-paused="true"]) .rakazo-raised-hand-wave {
+  animation-play-state: paused;
 }
 
 @keyframes rakazo-hand-up {

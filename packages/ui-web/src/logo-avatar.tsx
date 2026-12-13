@@ -1,6 +1,7 @@
 import { parseBotAvatarValue } from "@rakazo/contracts";
 import type { LogoAvatarActivity } from "@rakazo/core";
 import {
+  AVATAR_STILL_MAX_SIZE,
   LOGO_AVATAR_BODY_Y,
   LOGO_AVATAR_EYES,
   LOGO_AVATAR_VIEWBOX,
@@ -53,7 +54,7 @@ export const LogoAvatar = memo(function LogoAvatar({
       ),
     [identity, parsed],
   );
-  const canMove = motion && size >= 24;
+  const canMove = motion && size > AVATAR_STILL_MAX_SIZE;
   const { ref, visible, reducedMotion } = useAvatarMotionVisibility(canMove);
   const { layers, finish } = useLogoAvatarLayers(
     ref,

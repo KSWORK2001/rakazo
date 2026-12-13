@@ -170,7 +170,7 @@ describe("avatar motion on mobile", () => {
       .at(-1)?.[0];
   const workingDot = () => container.querySelector('[aria-label="Working"]');
 
-  it("keeps a resting inbox avatar a still picture: no clock, no blink", () => {
+  it("keeps a resting lazy avatar a still picture: no clock, no blink", () => {
     render(<BotAvatar color={SHAPE} identity="bot-1" size={62} motion="lazy" />);
     wait(30_000);
     expect(clockStarted()).toBe(false);
