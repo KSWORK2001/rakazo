@@ -3,7 +3,7 @@ import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { useNow, useTimeout } from "./hooks";
+import { useBriefingNow, useNow, useTimeout } from "./hooks";
 
 let root: Root;
 let container: HTMLDivElement;
@@ -98,4 +98,20 @@ it("stops ticking after unmount", () => {
   act(() => vi.advanceTimersByTime(1_000));
   expect(seen).toHaveLength(renders);
   root = createRoot(container);
+});
+
+function BriefingNow({ ats }: { ats: number[] }) {
+  return <p>{useBriefingNow(ats)}</p>;
+}
+
+it("reads the time again when a routine is added, not only at the window's edges", () => {
+  const start = Date.parse("2026-01-05T09:00:00Z");
+  vi.setSystemTime(start);
+  act(() => root.render(<BriefingNow ats={[]} />));
+  expect(container.textContent).toBe(String(start));
+  // Six hours later, with nothing scheduled, a routine is added 20 minutes out.
+  vi.setSystemTime(start + 6 * 3_600_000);
+  const added = start + 6 * 3_600_000 + 20 * 60_000;
+  act(() => root.render(<BriefingNow ats={[added]} />));
+  expect(container.textContent).toBe(String(start + 6 * 3_600_000));
 });

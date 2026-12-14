@@ -28,7 +28,7 @@ export const LogoAvatar = memo(function LogoAvatar({
   identity,
   label,
   motion = true,
-  gaze = false,
+  live = false,
   className,
 }: {
   activity?: LogoAvatarActivity;
@@ -37,8 +37,8 @@ export const LogoAvatar = memo(function LogoAvatar({
   identity?: string;
   label?: string;
   motion?: boolean;
-  /** The eyes follow the mouse while the bot rests. */
-  gaze?: boolean;
+  /** Alive at rest: breathes, blinks and follows the mouse with its eyes. */
+  live?: boolean;
   className?: string;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -62,7 +62,7 @@ export const LogoAvatar = memo(function LogoAvatar({
     canMove && visible && !reducedMotion,
     canMove,
   );
-  useAvatarGaze(ref, gaze && canMove && !reducedMotion);
+  useAvatarGaze(ref, live && canMove && !reducedMotion);
   const eyeInk = logoAvatarEyeInk(traits.color, tokens);
   return (
     <svg
@@ -75,6 +75,7 @@ export const LogoAvatar = memo(function LogoAvatar({
       data-working={activity !== "idle" && activity !== "error"}
       data-vector-body="true"
       data-motion={canMove}
+      data-live={live && canMove}
       data-small={size < 24}
       data-compact={size <= 38}
       data-paused={!visible}

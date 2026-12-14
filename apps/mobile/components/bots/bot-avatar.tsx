@@ -29,9 +29,11 @@ import {
 } from "@rakazo/core";
 import { memo, useId, useSyncExternalStore } from "react";
 import { Image, Pressable, View } from "react-native";
+import type { DerivedValue } from "react-native-reanimated";
 import Animated, {
   useAnimatedProps,
   useAnimatedStyle,
+  useDerivedValue,
   useReducedMotion,
 } from "react-native-reanimated";
 import Svg, { Circle, Defs, G, Path, RadialGradient, Rect, Stop } from "react-native-svg";
@@ -111,10 +113,13 @@ function liveFrame(life: AvatarLife) {
   return { frame, grow };
 }
 
+/** The frame, worked out once each frame for the body, the eyes and the catchlights. */
+type LiveFrame = DerivedValue<ReturnType<typeof liveFrame>>;
+
 /** The body transform for an avatar `size` points wide. */
-function useBodyStyle(life: AvatarLife, size: number) {
+function useBodyStyle(live: LiveFrame, size: number) {
   return useAnimatedStyle(() => {
-    const { frame, grow } = liveFrame(life);
+    const { frame, grow } = live.value;
     return {
       opacity: 1 - grow,
       transform: [
@@ -129,9 +134,9 @@ function useBodyStyle(life: AvatarLife, size: number) {
 }
 
 /** An eye's offset (motion units), its height and whether it shows. */
-function eyeState(life: AvatarLife) {
+function eyeState(live: LiveFrame) {
   "worklet";
-  const { frame, grow } = liveFrame(life);
+  const { frame, grow } = live.value;
   return { x: frame.eyeX, y: frame.eyeY, lid: frame.lid, hidden: grow >= 0.5 };
 }
 
@@ -332,7 +337,8 @@ function LegacyBotAvatar({
   });
   const life = useLife(state, clock, size, motion, identity || color, reducedMotion);
   const poke = usePoke(life, pokeable && clock === "running");
-  const bodyStyle = useBodyStyle(life, size);
+  const live = useDerivedValue(() => liveFrame(life));
+  const bodyStyle = useBodyStyle(live, size);
   const picture =
     parsed.kind === "image" && parsed.imageUrl ? (
       <View
@@ -353,7 +359,7 @@ function LegacyBotAvatar({
         eyeColor={eyeColor}
         shapePath={parsed.shapePath}
         size={size}
-        life={life}
+        live={live}
         bodyStyle={bodyStyle}
       />
     ) : (
@@ -362,7 +368,7 @@ function LegacyBotAvatar({
         eyeColor={eyeColor}
         identity={identity}
         size={size}
-        life={life}
+        live={live}
         bodyStyle={bodyStyle}
       />
     );
@@ -427,11 +433,11 @@ function Dot({
 type BodyStyle = ReturnType<typeof useAnimatedStyle>;
 
 /** Bar eyes' live props: motion offsets scaled to the view box, closing about their centre. */
-function useBarEyes(eyes: AvatarEyes, viewBox: string, life: AvatarLife) {
+function useBarEyes(eyes: AvatarEyes, viewBox: string, live: LiveFrame) {
   const scale = viewBoxUnits(viewBox) / AVATAR_MOTION_UNITS;
   const eyeProps = (cx: number) => () => {
     "worklet";
-    const state = eyeState(life);
+    const state = eyeState(live);
     const height = state.hidden ? 0 : eyes.height * state.lid;
     return {
       x: cx - eyes.width / 2 + state.x * scale,
@@ -442,7 +448,7 @@ function useBarEyes(eyes: AvatarEyes, viewBox: string, life: AvatarLife) {
   // A catchlight near the top of each eye reads as a rounded eyeball; it closes with the lid.
   const catchlightProps = (cx: number) => () => {
     "worklet";
-    const state = eyeState(life);
+    const state = eyeState(live);
     const lid = state.hidden ? 0 : state.lid;
     return {
       cx: cx - eyes.width * 0.16 + state.x * scale,
@@ -505,19 +511,19 @@ function ShippedShapeAvatar({
   eyeColor,
   shapePath,
   size,
-  life,
+  live,
   bodyStyle,
 }: {
   color: string;
   eyeColor: string;
   shapePath: string;
   size: number;
-  life: AvatarLife;
+  live: LiveFrame;
   bodyStyle: BodyStyle;
 }) {
   const eyes = SHIPPED_BOT_AVATAR_EYES;
   const sheen = useSheenId();
-  const bar = useBarEyes(eyes, SHIPPED_BOT_AVATAR_VIEWBOX, life);
+  const bar = useBarEyes(eyes, SHIPPED_BOT_AVATAR_VIEWBOX, live);
   const [leftEye, rightEye] = bar.eyes;
   return (
     <Animated.View style={[{ width: size, height: size }, bodyStyle]}>
@@ -540,21 +546,21 @@ function OrganicAvatar({
   eyeColor,
   identity,
   size,
-  life,
+  live,
   bodyStyle,
 }: {
   color: string;
   eyeColor: string;
   identity?: string;
   size: number;
-  life: AvatarLife;
+  live: LiveFrame;
   bodyStyle: BodyStyle;
 }) {
   const seed = avatarIdentitySeed(identity || color || "#8B5CF6");
   const eyes = ORGANIC_AVATAR_EYES;
   const sheen = useSheenId();
   const body = organicAvatarPath(seed);
-  const bar = useBarEyes(eyes, ORGANIC_AVATAR_VIEWBOX, life);
+  const bar = useBarEyes(eyes, ORGANIC_AVATAR_VIEWBOX, live);
   return (
     <Animated.View style={[{ width: size, height: size }, bodyStyle]}>
       <Svg width={size} height={size} viewBox={ORGANIC_AVATAR_VIEWBOX}>

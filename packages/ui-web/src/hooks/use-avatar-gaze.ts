@@ -11,6 +11,11 @@ function onPointerMove(event: PointerEvent) {
   // A finger or pen has no resting pointer to follow.
   if (event.pointerType !== "mouse") return;
   pointer = { x: event.clientX, y: event.clientY };
+  lookSoon();
+}
+
+/** A scroll or resize moves the avatars under a still pointer, so they look again. */
+function lookSoon() {
   frame ||= requestAnimationFrame(look);
 }
 
@@ -44,8 +49,11 @@ export function useAvatarGaze(ref: RefObject<SVGElement | null>, enabled: boolea
   useEffect(() => {
     const element = ref.current;
     if (!enabled || !element) return;
-    if (watched.size === 0)
+    if (watched.size === 0) {
       window.addEventListener("pointermove", onPointerMove, { passive: true });
+      window.addEventListener("scroll", lookSoon, { capture: true, passive: true });
+      window.addEventListener("resize", lookSoon, { passive: true });
+    }
     watched.set(element, "");
     if (pointer) lookAt([element], pointer);
     return () => {
@@ -54,8 +62,12 @@ export function useAvatarGaze(ref: RefObject<SVGElement | null>, enabled: boolea
       element.style.removeProperty("--rakazo-gaze-y");
       if (watched.size > 0) return;
       window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("scroll", lookSoon, { capture: true });
+      window.removeEventListener("resize", lookSoon);
       cancelAnimationFrame(frame);
       frame = 0;
+      // Where the pointer was may be stale by the next avatar: wait for a fresh move.
+      pointer = undefined;
     };
   }, [ref, enabled]);
 }

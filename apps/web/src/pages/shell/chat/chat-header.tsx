@@ -91,7 +91,7 @@ export function ChatHeader({
               identity={active.id}
               size={26}
               status={active.status}
-              gaze
+              live
               raised={avatarRaisesHand({
                 status: active.status,
                 briefingSoon: briefingSoonBots.has(active.id),

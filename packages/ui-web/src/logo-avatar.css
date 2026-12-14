@@ -107,13 +107,17 @@
   .logo-avatar-scan {
   animation-name: logo-avatar-computer;
 }
-/* A resting avatar breathes and blinks; one in trouble or waiting holds its eyes still. */
-.rakazo-logo-avatar[data-motion="true"]
+/* A live avatar breathes and blinks at rest. Any other idle avatar holds still, since SVG
+   motion repaints on the main thread, and one in trouble or waiting holds its eyes still. */
+.rakazo-logo-avatar[data-live="true"]
   .logo-avatar-layer:where([data-activity="idle"])
   .logo-avatar-body {
   animation-name: logo-avatar-rest-breathe;
   animation-duration: 4.8s;
 }
+.rakazo-logo-avatar:where(:not([data-live="true"]))
+  .logo-avatar-layer:where([data-activity="idle"])
+  .logo-avatar-eye,
 .rakazo-logo-avatar .logo-avatar-layer:where([data-activity="error"]) .logo-avatar-eye,
 .rakazo-logo-avatar .logo-avatar-layer:where([data-activity="waiting"]) .logo-avatar-eye {
   animation: none;

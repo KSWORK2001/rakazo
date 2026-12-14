@@ -17,12 +17,20 @@ export function useTimeout(callback: () => void, ms: number | null, restartKey?:
 
 /**
  * `Date.now()`, refreshed only when a routine at one of `ats` crosses into or out of the
- * window that raises its bot's hand (`briefingSoon`), not on a timer.
+ * window that raises its bot's hand (`briefingSoon`), or when `ats` itself changes, not on a
+ * timer.
  */
 export function useBriefingNow(ats: readonly number[]): number {
-  const [now, setNow] = useState(Date.now);
-  useTimeout(() => setNow(Date.now()), briefingRecheckMs(ats, now), now);
-  return now;
+  const key = ats.join(" ");
+  const [clock, setClock] = useState(() => ({ key, now: Date.now() }));
+  // A routine added or moved since the last refresh is measured from now, not from then.
+  if (clock.key !== key) setClock({ key, now: Date.now() });
+  useTimeout(
+    () => setClock({ key, now: Date.now() }),
+    briefingRecheckMs(ats, clock.now),
+    clock.now,
+  );
+  return clock.now;
 }
 
 /** `Date.now()`, refreshed every `ms` while it is not `null` and at once when it resumes. */

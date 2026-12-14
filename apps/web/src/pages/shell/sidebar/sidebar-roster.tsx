@@ -321,7 +321,7 @@ export function SidebarRoster({
                       identity={item.chat.id}
                       size={avatarSize}
                       status={item.chat.status}
-                      gaze
+                      live
                       raised={avatarRaisesHand({
                         unread: item.chat.unread,
                         status: item.chat.status,

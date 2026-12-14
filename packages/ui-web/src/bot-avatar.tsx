@@ -89,8 +89,11 @@ export interface BotAvatarProps {
   status?: string;
   identity?: string;
   className?: string;
-  /** The eyes follow the mouse: for the chat list, the chat header and the bot's panel. */
-  gaze?: boolean;
+  /**
+   * Alive at rest: breathes, blinks and follows the mouse with its eyes. For the chat list, the
+   * chat header and the bot's panel; elsewhere an avatar at rest is a still picture.
+   */
+  live?: boolean;
   /**
    * The bot wants the person (see `avatarRaisesHand`): a drawn avatar raises a hand. Pass it,
    * even false, wherever it can change, so the avatar keeps its place when the hand moves.
@@ -106,7 +109,7 @@ export const BotAvatar = memo(function BotAvatar({
   status,
   identity = "",
   className,
-  gaze = false,
+  live = false,
   raised,
 }: BotAvatarProps) {
   const isWorking = isRunWorking(status);
@@ -184,7 +187,7 @@ export const BotAvatar = memo(function BotAvatar({
         size={size}
         activity={activity}
         status={status}
-        gaze={gaze}
+        live={live}
         className={className}
       />,
     );
@@ -196,7 +199,7 @@ export const BotAvatar = memo(function BotAvatar({
         identity={effectiveId}
         size={size}
         isWorking={isWorking}
-        gaze={gaze}
+        live={live}
         className={className}
       />,
     );
@@ -211,7 +214,7 @@ export const BotAvatar = memo(function BotAvatar({
       eyes={SHIPPED_BOT_AVATAR_EYES}
       size={size}
       isWorking={isWorking}
-      gaze={gaze}
+      live={live}
       className={cn("rakazo-shape-avatar", className)}
     />,
   );
@@ -236,7 +239,7 @@ function OrganicAvatar({
   identity?: string;
   size: number;
   isWorking: boolean;
-  gaze: boolean;
+  live: boolean;
   className?: string;
 }) {
   const seed = avatarIdentitySeed(identity || color || DEFAULT_BOT_AVATAR_COLOR);
@@ -266,7 +269,7 @@ function MascotAvatar({
   eyeTilt = 0,
   size,
   isWorking,
-  gaze,
+  live,
   className,
 }: {
   color: string;
@@ -278,7 +281,7 @@ function MascotAvatar({
   eyeTilt?: number;
   size: number;
   isWorking: boolean;
-  gaze: boolean;
+  live: boolean;
   className?: string;
 }) {
   const sheen = `rakazo-mascot-sheen-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -288,9 +291,9 @@ function MascotAvatar({
     () => false,
   );
   const { ref, visible } = useAvatarMotionVisibility(!reducedMotion);
-  // Too small to read a breath, a blink or a look: the avatar beside a message.
-  const alive = size > AVATAR_STILL_MAX_SIZE;
-  useAvatarGaze(ref, gaze && alive && !reducedMotion);
+  // Too small to read a breath, a blink or a look below the still size.
+  const alive = live && size > AVATAR_STILL_MAX_SIZE;
+  useAvatarGaze(ref, alive && !reducedMotion);
   const morphMs = 4800 + (seed % 24) * 100;
   // The CSS loops take their timing from the shape family alone; this offset keeps two
   // different bots of one family from moving in unison while copies of one bot still match.

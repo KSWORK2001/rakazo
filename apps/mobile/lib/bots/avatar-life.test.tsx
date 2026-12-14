@@ -70,6 +70,11 @@ vi.mock("react-native-reanimated", () => {
     FadeOut: fade,
     ReduceMotion: { Never: "never" },
     useAnimatedProps: (worklet: () => unknown) => worklet(),
+    useDerivedValue: (sample: () => unknown) => ({
+      get value() {
+        return sample();
+      },
+    }),
     useAnimatedStyle: (worklet: () => unknown) => worklet(),
     useReducedMotion: () => motion.reducedMotion,
     useSharedValue: <T,>(value: T) => useRef({ value }).current,
