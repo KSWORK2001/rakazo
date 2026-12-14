@@ -93,7 +93,7 @@ import {
   installLogger,
   SERVICE_NAMES,
 } from "@rakazo/logging";
-import { requestLogging } from "@rakazo/logging/hono";
+import { logRouteMiss, requestLogging } from "@rakazo/logging/hono";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
@@ -754,9 +754,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
   const app = new Hono();
   app.onError(handleHttpError);
   const inFlight = trackInFlightRequests();
-  app.use("*", inFlight.middleware);
-  app.use("*", requestLogging(logger));
-  app.use("*", clientSurfaceLogging());
+  app.use("*", inFlight.middleware, requestLogging(logger), clientSurfaceLogging());
   app.use("*", clientIpMiddleware(clientIp, env.clientIpHeader));
   app.use(
     "*",
@@ -940,6 +938,8 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
       databaseProbe(prisma),
     ),
   );
+  const phoneHandlers = phoneCalls.serve(app, userDeviceHub);
+  app.use("*", logRouteMiss);
 
   let stopped: Promise<void> | undefined;
   return {
@@ -956,7 +956,7 @@ async function buildApp(overrides: CreateAppOverrides): Promise<AppHandles> {
     runtime,
     awaitIdle: inMemoryJobs ? () => inMemoryJobs.awaitIdle() : undefined,
     backgroundFailures: inMemoryJobs ? () => inMemoryJobs.failureCounts() : undefined,
-    ...phoneCalls.serve(app, userDeviceHub),
+    ...phoneHandlers,
     stop: (options = {}) => {
       if (!options.letRunsFinish) runDrain.end();
       stopped ??= (async () => {
