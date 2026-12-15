@@ -12,9 +12,9 @@ import {
 import { shippedHash, shippedRandom } from "./bot-avatar-colors.js";
 
 /**
- * Life for bot avatars, played flat on our shapes. A resting avatar is a still picture;
- * a busy bot's avatar plays authored working clips; while the bot writes its reply the
- * avatar turns into the typing dots. Only a few surfaces move at all.
+ * Life for bot avatars, played flat on our shapes. A resting avatar blinks and breathes where
+ * it is live and is a still picture elsewhere; a busy bot's avatar plays authored working
+ * clips; while the bot writes its reply the avatar turns into the typing dots.
  */
 
 export type AvatarLifeState = "idle" | "working" | "thinking";
@@ -33,10 +33,10 @@ export function avatarLifeState(
 
 /**
  * How an avatar is allowed to move:
- * - static: always a picture (the default: profiles, pickers, group faces);
- * - lazy: a picture at rest, moving while its bot is busy (inbox rows, pinned chats, the chat
- *   header);
- * - live: blinks at rest too (the call card);
+ * - static: always a picture (the default: pickers, group faces);
+ * - lazy: a picture at rest, moving while its bot is busy;
+ * - live: blinks and breathes at rest too (inbox rows, the chat title, the bot's profile, the
+ *   call card);
  * - running: always moving (the activity mark in a chat).
  */
 export type AvatarMotionMode = "static" | "lazy" | "live" | "running";
@@ -44,7 +44,8 @@ export type AvatarMotionMode = "static" | "lazy" | "live" | "running";
 /**
  * How an avatar moves right now:
  * - still: a picture;
- * - parked: no motion, but it blinks (a live avatar at rest, or anything under Reduce Motion);
+ * - parked: no clips, but it blinks, and a live avatar at rest also breathes unless Reduce Motion
+ *   is on (a live avatar at rest, or anything under Reduce Motion);
  * - running: it plays its clips.
  */
 export type AvatarClock = "still" | "parked" | "running";
@@ -74,8 +75,8 @@ export function avatarClock(input: {
 }
 
 /**
- * The clips a state plays. At rest only a live avatar (the call card) blinks; any other
- * avatar that still moves at rest (settling, or the chat's running avatars) holds still.
+ * The clips a state plays. At rest only a live avatar blinks; any other avatar that still
+ * moves at rest (settling, or the chat's running avatars) holds still.
  */
 export function avatarClipPool(
   state: AvatarLifeState,

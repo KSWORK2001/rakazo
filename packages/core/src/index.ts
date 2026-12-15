@@ -14,6 +14,7 @@ export * from "./asks/ask-replies.js";
 export * from "./asks/chat-app-asks.js";
 export * from "./avatars/avatar-clips.js";
 export * from "./avatars/avatar-life.js";
+export * from "./avatars/avatar-presence.js";
 export * from "./avatars/avatar-shape.js";
 export * from "./avatars/bot-avatar-colors.js";
 export * from "./avatars/bot-avatar-shapes.js";

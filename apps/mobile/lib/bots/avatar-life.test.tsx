@@ -30,6 +30,7 @@ import {
   AWAKE_MS,
   createAvatarViewport,
   MORPH_SPRING,
+  RESTING_BREATH,
 } from "./avatar-life";
 
 const CLOCK_MS = 24 * 60 * 60 * 1000;
@@ -56,11 +57,24 @@ vi.mock("react-native-reanimated", () => {
     cancelAnimation: () => {
       motion.cancelled += 1;
     },
-    Easing: { in: easing, out: easing, inOut: easing, quad: 0, cubic: 0, linear: 0 },
+    Easing: {
+      in: easing,
+      out: easing,
+      inOut: easing,
+      bezier: () => easing,
+      quad: 0,
+      cubic: 0,
+      linear: 0,
+    },
     FadeIn: fade,
     FadeOut: fade,
     ReduceMotion: { Never: "never" },
     useAnimatedProps: (worklet: () => unknown) => worklet(),
+    useDerivedValue: (sample: () => unknown) => ({
+      get value() {
+        return sample();
+      },
+    }),
     useAnimatedStyle: (worklet: () => unknown) => worklet(),
     useReducedMotion: () => motion.reducedMotion,
     useSharedValue: <T,>(value: T) => useRef({ value }).current,
@@ -72,12 +86,26 @@ vi.mock("react-native-reanimated", () => {
       motion.timings.push([value, config?.duration ?? 0]);
       return value;
     },
+    withDelay: (_ms: number, value: unknown) => value,
+    withRepeat: (value: unknown) => value,
+    withSequence: (...values: unknown[]) => values[0],
   };
 });
 vi.mock("react-native-svg", () => {
   const element = ({ children, fill }: { children?: ReactNode; fill?: string }) =>
     createElement("div", { "data-fill": fill }, children);
-  return { default: element, Ellipse: element, G: element, Path: element, Rect: element };
+  return {
+    default: element,
+    Circle: element,
+    Defs: element,
+    Ellipse: element,
+    G: element,
+    Line: element,
+    Path: element,
+    RadialGradient: element,
+    Rect: element,
+    Stop: element,
+  };
 });
 vi.mock("react-native", () => ({
   View: ({
@@ -106,6 +134,7 @@ vi.mock("react-native", () => ({
 }));
 vi.mock("../../components/native/native-symbol", () => ({ NativeSymbol: () => null }));
 vi.mock("../native/native", () => ({
+  useResolvedAppearance: () => "light",
   useMobileTokens: () => ({
     mutedForeground: "#888",
     background: "#FFF",
@@ -146,7 +175,7 @@ describe("avatar motion on mobile", () => {
       .at(-1)?.[0];
   const workingDot = () => container.querySelector('[aria-label="Working"]');
 
-  it("keeps a resting inbox avatar a still picture: no clock, no blink", () => {
+  it("keeps a resting lazy avatar a still picture: no clock, no blink", () => {
     render(<BotAvatar color={SHAPE} identity="bot-1" size={62} motion="lazy" />);
     wait(30_000);
     expect(clockStarted()).toBe(false);
@@ -236,6 +265,26 @@ describe("avatar motion on mobile", () => {
     render(<BotAvatar color={SHAPE} identity="bot-1" size={28} motion="live" />);
     expect(clockStarted()).toBe(true);
     expect(awake()).toBe(0);
+  });
+
+  it("breathes a live avatar at rest, but not under Reduce Motion", () => {
+    const breath = () =>
+      motion.timings
+        .filter(([, duration]) => duration === RESTING_BREATH.seconds * 500)
+        .at(-1)?.[0];
+    render(<BotAvatar color={SHAPE} identity="bot-1" size={62} motion="live" />);
+    expect(breath()).toBe(1);
+    motion.reducedMotion = true;
+    render(<BotAvatar color={SHAPE} identity="bot-2" size={62} motion="live" />);
+    expect(breath()).toBe(0);
+  });
+
+  it("raises a hand on a drawn avatar, never on a photo", () => {
+    const hands = () => container.querySelectorAll('[data-fill^="url(#hand-sheen"]').length;
+    render(<BotAvatar color={SHAPE} identity="bot-1" size={62} motion="live" raised />);
+    expect(hands()).toBeGreaterThan(0);
+    render(<BotAvatar color="data:image/png;base64,AAAA" identity="bot-p" size={62} raised />);
+    expect(hands()).toBe(0);
   });
 
   it("only blinks a busy avatar under Reduce Motion", () => {

@@ -163,6 +163,8 @@ export interface AvatarStudioPopoverProps {
   disabled?: boolean;
   /** Asks the bot for pictures of itself in its chat; offered when its bots can make images. */
   onGenerate?: () => void;
+  /** The bot wants the person: its avatar raises a hand. */
+  raised?: boolean;
 }
 
 export function AvatarStudioPopover({
@@ -174,6 +176,7 @@ export function AvatarStudioPopover({
   onChange,
   disabled = false,
   onGenerate,
+  raised = false,
 }: AvatarStudioPopoverProps) {
   const [open, setOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<"bot" | "upload">("bot");
@@ -254,6 +257,8 @@ export function AvatarStudioPopover({
           size={size}
           status={status}
           avatarSet={avatarSet}
+          live
+          raised={raised}
         />
         <div className="absolute -right-1 -bottom-1 flex size-6 items-center justify-center rounded-full border-2 border-background bg-secondary text-foreground shadow-md opacity-0 transition group-hover:scale-110 group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:opacity-100">
           <Pencil size={12} strokeWidth={2.2} />

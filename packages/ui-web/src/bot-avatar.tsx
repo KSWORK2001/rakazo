@@ -2,6 +2,7 @@ import type { BotAvatarSet, BotColorDef } from "@rakazo/contracts";
 import { BOT_COLOR_LIST, BOT_COLORS, isBotAvatarFileUrl } from "@rakazo/contracts";
 import type { AvatarEyes, LogoAvatarActivity } from "@rakazo/core";
 import {
+  AVATAR_STILL_MAX_SIZE,
   avatarEyeRects,
   avatarIdentitySeed,
   avatarPhaseMs,
@@ -20,13 +21,15 @@ import {
   SHIPPED_BOT_AVATAR_VIEWBOX,
   shippedBotAvatarShapePath,
 } from "@rakazo/core";
-import type { ComponentProps, CSSProperties } from "react";
-import { memo, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
+import type { ComponentProps, CSSProperties, ReactElement } from "react";
+import { memo, useId, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useBotAvatarActivity } from "./bot-avatar-activity.js";
+import { useAvatarGaze } from "./hooks/use-avatar-gaze.js";
 import { useAvatarMotionVisibility } from "./hooks/use-avatar-motion-visibility.js";
 import { syncAvatarAnimations } from "./lib/sync-avatar-animations.js";
 import { cn } from "./lib/utils.js";
 import { LogoAvatar } from "./logo-avatar.js";
+import { RaisedHand } from "./raised-hand.js";
 import "./styles.css";
 
 export type { BotColorDef };
@@ -86,6 +89,16 @@ export interface BotAvatarProps {
   status?: string;
   identity?: string;
   className?: string;
+  /**
+   * Alive at rest: breathes, blinks and follows the mouse with its eyes. For the chat list, the
+   * chat header and the bot's panel; elsewhere an avatar at rest is a still picture.
+   */
+  live?: boolean;
+  /**
+   * The bot wants the person (see `avatarRaisesHand`): a drawn avatar raises a hand. Pass it,
+   * even false, wherever it can change, so the avatar keeps its place when the hand moves.
+   */
+  raised?: boolean;
 }
 
 export const BotAvatar = memo(function BotAvatar({
@@ -96,6 +109,8 @@ export const BotAvatar = memo(function BotAvatar({
   status,
   identity = "",
   className,
+  live = false,
+  raised,
 }: BotAvatarProps) {
   const isWorking = isRunWorking(status);
   const [failedImage, setFailedImage] = useState<string>();
@@ -152,9 +167,18 @@ export const BotAvatar = memo(function BotAvatar({
     );
   }
 
+  const drawn = (avatar: ReactElement) =>
+    raised === undefined ? (
+      avatar
+    ) : (
+      <RaisedHand raised={raised} color={colorDef.hex} size={size}>
+        {avatar}
+      </RaisedHand>
+    );
+
   if (shapeIndex === undefined && avatarSet === "rakazo") {
     const Avatar = activity === undefined ? LiveLogoAvatar : LogoAvatar;
-    return (
+    return drawn(
       <Avatar
         // Another bot brings new CSS loops; a fresh avatar joins them to the shared clock.
         key={effectiveId}
@@ -163,23 +187,25 @@ export const BotAvatar = memo(function BotAvatar({
         size={size}
         activity={activity}
         status={status}
+        live={live}
         className={className}
-      />
+      />,
     );
   }
   if (shapeIndex === undefined) {
-    return (
+    return drawn(
       <OrganicAvatar
         color={colorDef.hex}
         identity={effectiveId}
         size={size}
         isWorking={isWorking}
+        live={live}
         className={className}
-      />
+      />,
     );
   }
 
-  return (
+  return drawn(
     <MascotAvatar
       color={colorDef.hex}
       seed={avatarIdentitySeed(effectiveId)}
@@ -188,8 +214,9 @@ export const BotAvatar = memo(function BotAvatar({
       eyes={SHIPPED_BOT_AVATAR_EYES}
       size={size}
       isWorking={isWorking}
+      live={live}
       className={cn("rakazo-shape-avatar", className)}
-    />
+    />,
   );
 });
 
@@ -212,6 +239,7 @@ function OrganicAvatar({
   identity?: string;
   size: number;
   isWorking: boolean;
+  live: boolean;
   className?: string;
 }) {
   const seed = avatarIdentitySeed(identity || color || DEFAULT_BOT_AVATAR_COLOR);
@@ -241,6 +269,7 @@ function MascotAvatar({
   eyeTilt = 0,
   size,
   isWorking,
+  live,
   className,
 }: {
   color: string;
@@ -252,14 +281,19 @@ function MascotAvatar({
   eyeTilt?: number;
   size: number;
   isWorking: boolean;
+  live: boolean;
   className?: string;
 }) {
+  const sheen = `rakazo-mascot-sheen-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const reducedMotion = useSyncExternalStore(
     subscribeToReducedMotion,
     reducedMotionSnapshot,
     () => false,
   );
   const { ref, visible } = useAvatarMotionVisibility(!reducedMotion);
+  // Too small to read a breath, a blink or a look below the still size.
+  const alive = live && size > AVATAR_STILL_MAX_SIZE;
+  useAvatarGaze(ref, alive && !reducedMotion);
   const morphMs = 4800 + (seed % 24) * 100;
   // The CSS loops take their timing from the shape family alone; this offset keeps two
   // different bots of one family from moving in unison while copies of one bot still match.
@@ -278,6 +312,16 @@ function MascotAvatar({
     svg.setCurrentTime?.(((avatarSharedTimeMs() + phaseMs) % morphMs) / 1000);
   }, [ref, visible, isWorking, reducedMotion, morphMs, phaseMs]);
   const eyeOrigin = `${(eyes.leftCx + eyes.rightCx) / 2}px ${eyes.cy}px`;
+  // Only a working body (and its sheen) morphs, on the svg clock the effect above sets.
+  const morphing =
+    morph && !reducedMotion && isWorking ? (
+      <animate
+        attributeName="d"
+        values={`${body};${morph};${body}`}
+        dur={`${morphMs}ms`}
+        repeatCount="indefinite"
+      />
+    ) : null;
   const unit = viewBoxWidth(viewBox) / viewBoxWidth(ORGANIC_AVATAR_VIEWBOX);
 
   return (
@@ -287,6 +331,7 @@ function MascotAvatar({
       aria-hidden="true"
       className={cn("rakazo-mascot-avatar overflow-visible select-none", className)}
       data-working={isWorking}
+      data-alive={alive}
       data-paused={!visible}
       data-shape-family={seed % 10}
       data-eye-pattern={seed % 4}
@@ -297,10 +342,22 @@ function MascotAvatar({
           height: size,
           flex: "none",
           "--rakazo-mascot-unit": `${unit}px`,
+          "--rakazo-blink-duration": `${5500 + (phaseMs % 1000) * 3}ms`,
+          "--rakazo-gaze-reach-x": `${eyes.width * 1.3}px`,
+          "--rakazo-gaze-reach-y": `${eyes.width * 0.9}px`,
         } as CSSProperties
       }
     >
-      {(["idle", "working"] as const).map((mode) => (
+      <defs>
+        {/* Lit from above: a soft highlight up and to the left, shade toward the far edge. */}
+        <radialGradient id={sheen} cx="34%" cy="26%" r="80%">
+          <stop offset="0%" stopColor="white" stopOpacity={0.5} />
+          <stop offset="38%" stopColor="white" stopOpacity={0.08} />
+          <stop offset="72%" stopColor="black" stopOpacity={0} />
+          <stop offset="100%" stopColor="black" stopOpacity={0.28} />
+        </radialGradient>
+      </defs>
+      {(["idle", "working"] as const).flatMap((mode) => [
         <path
           key={mode}
           className={`rakazo-mascot-avatar-body rakazo-mascot-avatar-body-${mode}`}
@@ -316,27 +373,45 @@ function MascotAvatar({
             } as CSSProperties
           }
         >
-          {/* Only a working body morphs, on the svg clock the effect above sets. */}
-          {morph && !reducedMotion && mode === "working" && isWorking ? (
-            <animate
-              attributeName="d"
-              values={`${body};${morph};${body}`}
-              dur={`${morphMs}ms`}
-              repeatCount="indefinite"
-            />
-          ) : null}
-        </path>
-      ))}
+          {mode === "working" ? morphing : null}
+        </path>,
+        <path
+          key={`${mode}-sheen`}
+          className={`rakazo-mascot-avatar-body rakazo-mascot-avatar-body-${mode}`}
+          d={body}
+          fill={`url(#${sheen})`}
+          style={{ "--rakazo-mascot-path": `path("${body}")` } as CSSProperties}
+        >
+          {mode === "working" ? morphing : null}
+        </path>,
+      ])}
       <g transform={`rotate(${eyeTilt})`}>
-        {(["idle", "working"] as const).map((mode) => (
-          <g
-            key={mode}
-            className={`rakazo-mascot-avatar-eyes rakazo-mascot-avatar-eyes-${mode} ${eyeFill(color)}`}
-            style={{ transformOrigin: eyeOrigin }}
-          >
-            <BarEyes eyes={eyes} />
-          </g>
-        ))}
+        <g className="rakazo-avatar-gaze">
+          {(["idle", "working"] as const).map((mode) => (
+            <g
+              key={mode}
+              className={`rakazo-mascot-avatar-eyes rakazo-mascot-avatar-eyes-${mode} ${eyeFill(color)}`}
+              style={{ transformOrigin: eyeOrigin }}
+            >
+              <BarEyes eyes={eyes} />
+              {/* A catchlight, moving a little further than the eye, reads as a rounded eyeball. */}
+              {botEyeTone(color) === "light" ? null : (
+                <g className="rakazo-avatar-catchlight">
+                  {[eyes.leftCx, eyes.rightCx].map((cx) => (
+                    <circle
+                      key={cx}
+                      cx={cx - eyes.width * 0.16}
+                      cy={eyes.cy - eyes.height / 2 + eyes.width * 0.55}
+                      r={eyes.width * 0.2}
+                      fill="white"
+                      fillOpacity={0.85}
+                    />
+                  ))}
+                </g>
+              )}
+            </g>
+          ))}
+        </g>
       </g>
     </svg>
   );

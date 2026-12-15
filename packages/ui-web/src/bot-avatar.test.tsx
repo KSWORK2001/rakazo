@@ -179,7 +179,8 @@ describe("BotAvatar", () => {
     const morphing = (status: string) =>
       [
         ...renderToString(<BotAvatar color="#8B5CF6" status={status} />).matchAll(
-          /rakazo-mascot-avatar-body-(idle|working)"[^>]*>(<animate)?/g,
+          // The coloured body; its sheen layer follows the same morph.
+          /rakazo-mascot-avatar-body-(idle|working)"[^>]*fill="#[^>]*>(<animate)?/g,
         ),
       ]
         .filter((match) => match[2])

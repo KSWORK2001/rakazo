@@ -1,6 +1,6 @@
 import { ph } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import { displayName } from "@rakazo/core";
+import { avatarRaisesHand, displayName } from "@rakazo/core";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { Alert, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -18,6 +18,7 @@ import {
 } from "../components/settings/settings-group";
 import { errorText } from "../lib/api/user-error";
 import { useNotifyOnFinish } from "../lib/bots/bot-setting";
+import { useRoutinesBriefingSoon } from "../lib/bots/briefing-soon";
 import { useSideInsets } from "../lib/layout/side-insets";
 import { native, useMobileTokens, useThemedStyles } from "../lib/native/native";
 import { rpcQuery } from "../lib/query/query";
@@ -48,6 +49,7 @@ function BotProfileScreen() {
     computerRead.isFetchedAfterMount && !computerRead.isError ? computerRead.data : null;
   const name = displayName(bot?.name ?? nameParam, t`Bot`);
   const { routines } = useBotRoutines(botId);
+  const briefingSoon = useRoutinesBriefingSoon(routines);
   const actions = useBotProfileActions(botId, name);
   // The chat list's Silence notifications saves the same setting.
   const notify = useNotifyOnFinish(botId, bot?.notifyOnFinish ?? true, (error) =>
@@ -76,6 +78,8 @@ function BotProfileScreen() {
             identity={bot.id}
             size={96}
             status={bot.status}
+            motion="live"
+            raised={avatarRaisesHand({ status: bot.status, briefingSoon })}
           />
         ) : (
           <View style={styles.avatarSpace} />

@@ -22,3 +22,27 @@ it("gives another bot a fresh Rakazo avatar, so its new loops join the shared cl
   expect(container.querySelector("svg")).not.toBe(first);
   act(() => root.unmount());
 });
+
+it("keeps the same avatar as its hand goes up and down", () => {
+  // jsdom has no media queries; this avatar asks whether motion is reduced.
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const avatar = (raised: boolean) => (
+    <BotAvatar identity="bot-a" color="#8B5CF6" size={20} raised={raised} />
+  );
+  act(() => root.render(avatar(false)));
+  const first = container.querySelector("svg.rakazo-mascot-avatar");
+  expect(container.querySelector('[data-testid="raised-hand"]')).toBeNull();
+  act(() => root.render(avatar(true)));
+  expect(container.querySelector('[data-testid="raised-hand"]')).not.toBeNull();
+  expect(container.querySelector("svg.rakazo-mascot-avatar")).toBe(first);
+  act(() => root.render(avatar(false)));
+  expect(container.querySelector('[data-testid="raised-hand"]')).toBeNull();
+  expect(container.querySelector("svg.rakazo-mascot-avatar")).toBe(first);
+  act(() => root.unmount());
+});

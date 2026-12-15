@@ -117,6 +117,7 @@ vi.mock("react-native-svg", () => {
       );
   return {
     default: element("svg"),
+    Circle: element("circle"),
     Ellipse: element("ellipse"),
     G: element("g"),
     Path: element("path"),
@@ -227,8 +228,10 @@ describe("BotAvatar", () => {
     return container;
   }
 
-  const bodies = (view: HTMLElement) =>
-    Array.from(view.querySelectorAll("path"), (path) => path.dataset.d);
+  // A drawn body's sheen repeats its outline.
+  const bodies = (view: HTMLElement) => [
+    ...new Set(Array.from(view.querySelectorAll("path"), (path) => path.dataset.d)),
+  ];
 
   it("preserves the shared native tap reactions on the Rakazo set", () => {
     nativeMotion.reduced = false;

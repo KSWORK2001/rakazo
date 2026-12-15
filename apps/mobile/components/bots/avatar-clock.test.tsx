@@ -64,6 +64,12 @@ vi.mock("react-native-reanimated", () => {
     FadeOut: fade,
     ReduceMotion: { Never: "never" },
     useAnimatedProps: (worklet: () => unknown) => onUI(worklet),
+    // Worked out again on each read, on whichever thread reads it.
+    useDerivedValue: (sample: () => unknown) => ({
+      get value() {
+        return sample();
+      },
+    }),
     useAnimatedStyle: (worklet: () => Record<string, unknown>) => {
       styles.push(worklet);
       return onUI(worklet);
@@ -80,7 +86,17 @@ vi.mock("react-native-reanimated", () => {
 });
 vi.mock("react-native-svg", () => {
   const element = ({ children }: { children?: ReactNode }) => createElement("div", null, children);
-  return { default: element, Ellipse: element, G: element, Path: element, Rect: element };
+  return {
+    default: element,
+    Circle: element,
+    Defs: element,
+    Ellipse: element,
+    G: element,
+    Path: element,
+    RadialGradient: element,
+    Rect: element,
+    Stop: element,
+  };
 });
 vi.mock("react-native", () => ({
   View: ({ children }: { children?: ReactNode }) => createElement("div", null, children),

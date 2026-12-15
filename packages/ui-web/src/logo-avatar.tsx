@@ -1,6 +1,7 @@
 import { parseBotAvatarValue } from "@rakazo/contracts";
 import type { LogoAvatarActivity } from "@rakazo/core";
 import {
+  AVATAR_STILL_MAX_SIZE,
   LOGO_AVATAR_BODY_Y,
   LOGO_AVATAR_EYES,
   LOGO_AVATAR_VIEWBOX,
@@ -10,6 +11,7 @@ import {
 import { botEyeColor, tokens } from "@rakazo/ui-tokens";
 import type { CSSProperties } from "react";
 import { memo, useId, useMemo } from "react";
+import { useAvatarGaze } from "./hooks/use-avatar-gaze.js";
 import { useAvatarMotionVisibility } from "./hooks/use-avatar-motion-visibility.js";
 import { useLogoAvatarLayers } from "./hooks/use-logo-avatar-layers.js";
 import { cn } from "./lib/utils.js";
@@ -26,6 +28,7 @@ export const LogoAvatar = memo(function LogoAvatar({
   identity,
   label,
   motion = true,
+  live = false,
   className,
 }: {
   activity?: LogoAvatarActivity;
@@ -34,6 +37,8 @@ export const LogoAvatar = memo(function LogoAvatar({
   identity?: string;
   label?: string;
   motion?: boolean;
+  /** Alive at rest: breathes, blinks and follows the mouse with its eyes. */
+  live?: boolean;
   className?: string;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -49,7 +54,7 @@ export const LogoAvatar = memo(function LogoAvatar({
       ),
     [identity, parsed],
   );
-  const canMove = motion && size >= 24;
+  const canMove = motion && size > AVATAR_STILL_MAX_SIZE;
   const { ref, visible, reducedMotion } = useAvatarMotionVisibility(canMove);
   const { layers, finish } = useLogoAvatarLayers(
     ref,
@@ -57,6 +62,7 @@ export const LogoAvatar = memo(function LogoAvatar({
     canMove && visible && !reducedMotion,
     canMove,
   );
+  useAvatarGaze(ref, live && canMove && !reducedMotion);
   const eyeInk = logoAvatarEyeInk(traits.color, tokens);
   return (
     <svg
@@ -69,6 +75,7 @@ export const LogoAvatar = memo(function LogoAvatar({
       data-working={activity !== "idle" && activity !== "error"}
       data-vector-body="true"
       data-motion={canMove}
+      data-live={live && canMove}
       data-small={size < 24}
       data-compact={size <= 38}
       data-paused={!visible}
@@ -84,6 +91,8 @@ export const LogoAvatar = memo(function LogoAvatar({
           "--logo-blink-duration": `${traits.blinkMs}ms`,
           "--logo-blink-delay": `${traits.blinkDelayMs}ms`,
           "--logo-side": traits.side,
+          "--rakazo-gaze-reach-x": `${eyes.width * 1.3}px`,
+          "--rakazo-gaze-reach-y": `${eyes.width * 0.9}px`,
         } as CSSProperties
       }
     >

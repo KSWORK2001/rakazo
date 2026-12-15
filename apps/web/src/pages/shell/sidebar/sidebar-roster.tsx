@@ -2,6 +2,7 @@ import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, BotSection, Group, Me, Space, ThreadSnapshot } from "@rakazo/contracts";
+import { avatarRaisesHand } from "@rakazo/core";
 import type { RosterDropAction, RosterDropTarget } from "@rakazo/core/bot-sections";
 import {
   BotAvatar,
@@ -28,7 +29,9 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
+import { useMemo } from "react";
 import { IconTooltip } from "../../../components/IconTooltip";
+import { useBriefingSoon } from "../../../lib/chat/briefing-soon";
 import {
   compactRosterStatusLabel,
   rosterHasUndismissedRunError,
@@ -99,6 +102,14 @@ export function SidebarRoster({
 }) {
   useRedrawAtMidnight();
   const { t } = useLingui();
+  const rosterBotIds = useMemo(
+    () =>
+      sidebarGroups.flatMap((group) =>
+        group.bots.flatMap((item) => (item.kind === "bot" ? [item.chat.id] : [])),
+      ),
+    [sidebarGroups],
+  );
+  const briefingSoonBots = useBriefingSoon(rosterBotIds);
   return (
     <>
       {sidebarGroups.map((group, groupIndex) => {
@@ -310,6 +321,12 @@ export function SidebarRoster({
                       identity={item.chat.id}
                       size={avatarSize}
                       status={item.chat.status}
+                      live
+                      raised={avatarRaisesHand({
+                        unread: item.chat.unread,
+                        status: item.chat.status,
+                        briefingSoon: briefingSoonBots.has(item.chat.id),
+                      })}
                     />
                   ) : (
                     <GroupAvatar members={groupMembers} size={avatarSize} />

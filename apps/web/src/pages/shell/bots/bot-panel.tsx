@@ -8,7 +8,7 @@ import type {
   ThinkingLevel,
 } from "@rakazo/contracts";
 import { BOT_NAME_MAX_LENGTH, isBuiltinToolName, resolveBotAvatarSet } from "@rakazo/contracts";
-import { botModelKey, botModelState, managerChoices } from "@rakazo/core";
+import { avatarRaisesHand, botModelKey, botModelState, managerChoices } from "@rakazo/core";
 import { localizeModelEntry } from "@rakazo/i18n/model-provider";
 import {
   Button,
@@ -22,12 +22,13 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronLeft, ChevronRight, MoreHorizontal, Plus, X } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
-import { Suspense, useEffect, useId, useRef, useState } from "react";
+import { Suspense, useEffect, useId, useMemo, useRef, useState } from "react";
 import { BotEmailAddressField } from "../../../components/BotEmailAddressField";
 import { ComputerHomeVersions } from "../../../components/computers/ComputerHomeVersions";
 import { ErrorBoundary, SectionLoadFailed } from "../../../components/ErrorBoundary";
 import { PagesList } from "../../../components/pages/PagesList";
 import { botProfilePatch } from "../../../lib/bots/bot-profile-patch";
+import { useBriefingSoon } from "../../../lib/chat/briefing-soon";
 import { composerDraftKey, offerComposerText } from "../../../lib/composer/composer-draft";
 import { lazyComponent } from "../../../lib/platform/preload-recovery";
 import { useSpaceQueries } from "../../../lib/query/query";
@@ -122,6 +123,7 @@ export function BotSettings({
 }) {
   const { t } = useLingui();
   const ids = useId();
+  const briefingSoonBots = useBriefingSoon(useMemo(() => [bot.id], [bot.id]));
   const modelRef = useRef<HTMLDivElement>(null);
   // A model deep link opens Settings, then focuses the model once Settings is shown: a control
   // inside a hidden section cannot take focus.
@@ -618,6 +620,10 @@ export function BotSettings({
               identity={bot.id}
               status={bot.status}
               size={76}
+              raised={avatarRaisesHand({
+                status: bot.status,
+                briefingSoon: briefingSoonBots.has(bot.id),
+              })}
               onGenerate={canGenerateAvatar ? askForPictures : undefined}
               avatarSet={avatarSet}
               onChange={(newColor, nextAvatarSet) => {

@@ -1,11 +1,12 @@
 import { useLingui } from "@lingui/react/macro";
 import type { SpaceBot } from "@rakazo/contracts";
-import { displayName as safeDisplayName } from "@rakazo/core";
+import { avatarRaisesHand, displayName as safeDisplayName } from "@rakazo/core";
 import { useNavigation, useRouter } from "expo-router";
 import { useSyncExternalStore } from "react";
 import { Pressable } from "react-native";
 import type { MobileBot, MobileGroup } from "../../../lib/api/mobile-types";
 import { AvatarScreenFocus } from "../../../lib/bots/avatar-life";
+import { useBotBriefingSoon } from "../../../lib/bots/briefing-routines";
 import { useThemedStyles } from "../../../lib/native/native";
 import type { ChatTitleRoute } from "../../../lib/navigation/chat-settings-route";
 import { chatTitleRoute } from "../../../lib/navigation/chat-settings-route";
@@ -95,6 +96,10 @@ export function ChatHeaderTitle({
       readOnly: params.readOnly === "1",
     }),
   };
+  const briefingSoon = useBotBriefingSoon(
+    inGroup ? undefined : params.botId,
+    title.bot?.spaceId ?? undefined,
+  );
   // A group seats its members from the inbox's copy until the chat has loaded its own.
   const members = inGroup ? (title.members ?? inboxGroup?.members) : undefined;
   const label = safeDisplayName(title.name, inGroup ? t`Group` : t`Bot`) || t`Thread`;
@@ -112,7 +117,12 @@ export function ChatHeaderTitle({
       <GlassSurface style={styles.titleCapsule} fallbackStyle={styles.titleCapsuleFill}>
         {!inGroup && params.botId ? (
           <AvatarScreenFocus navigation={navigation}>
-            <ChatTitleAvatar bot={title.bot} status={title.status} composing={title.composing} />
+            <ChatTitleAvatar
+              bot={title.bot}
+              status={title.status}
+              composing={title.composing}
+              raised={avatarRaisesHand({ status: title.status, briefingSoon })}
+            />
           </AvatarScreenFocus>
         ) : null}
         {inGroup ? <GroupSeats members={members ?? []} size={CHAT_TITLE_AVATAR_SIZE} /> : null}

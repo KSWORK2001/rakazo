@@ -47,6 +47,13 @@
   animation-name: logo-avatar-breathe;
 }
 
+/* At rest the eyes look toward the mouse (see useAvatarGaze); a task's own pose wins. */
+.logo-avatar-layer:where([data-activity="idle"]) .logo-avatar-gaze {
+  transform: translate(
+    calc(var(--rakazo-gaze-x, 0) * var(--rakazo-gaze-reach-x, 0px)),
+    calc(var(--rakazo-gaze-y, 0) * var(--rakazo-gaze-reach-y, 0px))
+  );
+}
 .logo-avatar-layer:where([data-activity="reading"]) .logo-avatar-gaze {
   transform: translate(-10px, -5px);
 }
@@ -100,8 +107,17 @@
   .logo-avatar-scan {
   animation-name: logo-avatar-computer;
 }
-/* Idle avatars hold still: SVG motion repaints on the main thread. */
-.rakazo-logo-avatar .logo-avatar-layer:where([data-activity="idle"]) .logo-avatar-eye,
+/* A live avatar breathes and blinks at rest. Any other idle avatar holds still, since SVG
+   motion repaints on the main thread, and one in trouble or waiting holds its eyes still. */
+.rakazo-logo-avatar[data-live="true"]
+  .logo-avatar-layer:where([data-activity="idle"])
+  .logo-avatar-body {
+  animation-name: logo-avatar-rest-breathe;
+  animation-duration: 4.8s;
+}
+.rakazo-logo-avatar:where(:not([data-live="true"]))
+  .logo-avatar-layer:where([data-activity="idle"])
+  .logo-avatar-eye,
 .rakazo-logo-avatar .logo-avatar-layer:where([data-activity="error"]) .logo-avatar-eye,
 .rakazo-logo-avatar .logo-avatar-layer:where([data-activity="waiting"]) .logo-avatar-eye {
   animation: none;
@@ -223,6 +239,15 @@
   }
   50% {
     transform: scale(1.005);
+  }
+}
+@keyframes logo-avatar-rest-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.025, 1.04);
   }
 }
 @keyframes logo-avatar-read {

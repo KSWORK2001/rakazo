@@ -1,14 +1,16 @@
 import { useLingui } from "@lingui/react/macro";
 import type { Bot, Group, ThreadSnapshot } from "@rakazo/contracts";
 import { MEETING_CALENDAR_RETURN_PARAM } from "@rakazo/contracts";
+import { avatarRaisesHand } from "@rakazo/core";
 import { BotAvatar, Button, GroupAvatar } from "@rakazo/ui-web";
 import { Gift, Menu, Phone, Video } from "lucide-react";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useBilling } from "../../../components/billing/SubscriptionGate";
 import { IconTooltip } from "../../../components/IconTooltip";
 import { InviteDialog } from "../../../components/spaces/InviteDialog";
 import { WindowChrome } from "../../../components/WindowChrome";
+import { useBriefingSoon } from "../../../lib/chat/briefing-soon";
 import { desktopBridge, windowChromeKind } from "../../../lib/platform/desktop";
 import { MessagePinsMenu } from "./message-pins";
 
@@ -45,6 +47,8 @@ export function ChatHeader({
 }) {
   const { t } = useLingui();
   const referral = useBilling().status?.referral;
+  const activeId = active?.id;
+  const briefingSoonBots = useBriefingSoon(useMemo(() => (activeId ? [activeId] : []), [activeId]));
   const [inviteOpen, setInviteOpen] = useState(false);
   const macChrome = windowChromeKind(desktopBridge()) === "darwin";
   return (
@@ -87,6 +91,11 @@ export function ChatHeader({
               identity={active.id}
               size={26}
               status={active.status}
+              live
+              raised={avatarRaisesHand({
+                status: active.status,
+                briefingSoon: briefingSoonBots.has(active.id),
+              })}
             />
           ) : null}
           <span className="min-w-0">
