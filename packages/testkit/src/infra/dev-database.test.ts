@@ -27,6 +27,9 @@ async function fixture() {
   await exec("git", ["init", "-q", dir]);
   await copyFile(path.join(root, "scripts/dev.mjs"), path.join(dir, "scripts/dev.mjs"));
   await copyFile(path.join(root, "scripts/pnpm.mjs"), path.join(dir, "scripts/pnpm.mjs"));
+  await copyFile(path.join(root, "scripts/dev-env.mjs"), path.join(dir, "scripts/dev-env.mjs"));
+  // Settings come from the environment below; an empty .env keeps pnpm dev from writing one.
+  await writeFile(path.join(dir, ".env"), "");
   await copyFile(
     path.join(root, "scripts/dev-branch-databases.ts"),
     path.join(dir, "scripts/dev-branch-databases.ts"),
@@ -40,6 +43,8 @@ async function fixture() {
   await writeFile(path.join(dir, "bin/docker"), `#!/bin/sh\ntouch "$DOCKER_MARKER"\nexit 1\n`, {
     mode: 0o755,
   });
+  // On macOS pnpm dev opens Docker Desktop when docker is down; never the real one here.
+  await writeFile(path.join(dir, "bin/open"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
   const env = {
     PATH: `${path.join(dir, "bin")}${path.delimiter}${process.env.PATH ?? ""}`,
     HOME: dir,
