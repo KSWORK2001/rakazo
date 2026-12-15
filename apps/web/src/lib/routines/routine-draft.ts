@@ -21,6 +21,7 @@ import {
   emptyRoutineDraft,
   routineEventTriggered,
   routineNeedsOneShotArm,
+  wallClock,
 } from "@rakazo/core";
 import { buildRoutineEventFilters } from "@rakazo/core/routine-presets";
 import { modelOptionKey } from "../models/model-catalog";
@@ -30,13 +31,8 @@ export function routineDefaults(): { name: string; prompt: string } {
   return { name: t`Routine`, prompt: t`Check in.` };
 }
 
-function toDatetimeLocalValue(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
-}
-
-function defaultArmRunAtLocal(): string {
-  return toDatetimeLocalValue(new Date(Date.now() + 60 * 60 * 1000));
+function defaultArmRunAtLocal(timezone: string): string {
+  return wallClock(new Date(Date.now() + 60 * 60 * 1000), timezone).slice(0, 16);
 }
 
 export { routineNeedsOneShotArm };
@@ -246,7 +242,9 @@ export function draftStateFromRoutine(routine: Routine): RoutineDraftState {
     eventContains: {},
     savedEventFilters: routine.eventFilters,
     eventWhere: {},
-    runAtLocal: routineNeedsOneShotArm(routine, routine.crons) ? defaultArmRunAtLocal() : "",
+    runAtLocal: routineNeedsOneShotArm(routine, routine.crons)
+      ? defaultArmRunAtLocal(routine.timezone)
+      : "",
     modelKey:
       routine.modelProvider && routine.modelId
         ? modelOptionKey(routine.modelProvider, routine.modelId)
