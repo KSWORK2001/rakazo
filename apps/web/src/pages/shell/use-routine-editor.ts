@@ -11,6 +11,7 @@ import {
   routineDraftEndsAt,
   routineEndUpdate,
   routineItemTrackingUpdate,
+  zonedDateTime,
 } from "@rakazo/core";
 import type { ComponentProps, Dispatch, RefObject, SetStateAction } from "react";
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -289,8 +290,8 @@ export function useRoutineEditor({
                   setRoutineError(t`Add a run time for this one-shot.`);
                   return;
                 }
-                const parsed = new Date(routineDraft.runAtLocal);
-                if (!Number.isFinite(parsed.getTime()) || parsed.getTime() <= Date.now()) {
+                const parsed = zonedDateTime(routineDraft.runAtLocal, targetRoutine.timezone);
+                if (!parsed || parsed.getTime() <= Date.now()) {
                   setRoutineError(t`Run time must be in the future.`);
                   return;
                 }

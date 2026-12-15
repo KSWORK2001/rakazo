@@ -117,6 +117,44 @@ it("reads whether a routine runs in the chat", () => {
   expect(draftStateFromRoutine({ ...routine, inChat: false }).inChat).toBe(false);
 });
 
+it("prefills a one-time routine's runAtLocal in the routine's timezone", () => {
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date("2026-06-15T12:30:00.000Z"));
+    const oneShot: Routine = {
+      id: "routine-once",
+      botId: "bot-1",
+      name: "Reminder",
+      prompt: "Send reminder.",
+      crons: ["@once"],
+      timezone: "Asia/Tokyo",
+      active: true,
+      notify: true,
+      inChat: false,
+      webhookEnabled: false,
+      githubEnabled: false,
+      messageProvider: null,
+      emailSenders: null,
+      eventFilters: {},
+      modelProvider: null,
+      modelId: null,
+      thinkingLevel: null,
+      watch: null,
+      watchState: null,
+      lastRunAt: null,
+      nextRunAt: null,
+      endsAt: null,
+      createdAt: "2026-01-01T00:00:00.000Z",
+    };
+    expect(draftStateFromRoutine(oneShot).runAtLocal).toBe("2026-06-15T22:30");
+    expect(draftStateFromRoutine({ ...oneShot, timezone: "America/Los_Angeles" }).runAtLocal).toBe(
+      "2026-06-15T06:30",
+    );
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
 it("gives a blank routine core's name and instruction, which native clients save", () => {
   expect(routineDefaults()).toEqual({ name: ROUTINE_DEFAULT_NAME, prompt: ROUTINE_DEFAULT_PROMPT });
 });

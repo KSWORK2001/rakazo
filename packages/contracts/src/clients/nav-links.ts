@@ -13,14 +13,32 @@ const BASE = "http://rakazo.invalid";
 /**
  * The ways a proxy may route the path: as written (lower-cased), and percent-decoded and
  * resolved again, so `/API`, `/%61pi`, `/x/..%2fapi` and `/api/%2f..` each count as `/api`.
- * Undefined when the encoding is malformed.
+ * Undefined when the encoding is malformed or decodes to a protocol-relative or backslash path.
  */
 function routedPathnames(pathname: string): string[] | undefined {
   try {
-    return [
-      pathname.toLowerCase(),
-      new URL(decodeURIComponent(pathname).toLowerCase(), BASE).pathname,
+    // Re-encode ordinary spaces so valid `%20` segments stay path data while other whitespace remains rejected.
+    const decodedRaw = decodeURIComponent(pathname).toLowerCase().replaceAll(" ", "%20");
+    if (!decodedRaw.startsWith("/") || decodedRaw.startsWith("//") || /[\\\s]/.test(decodedRaw)) {
+      return undefined;
+    }
+    // Keep decoded `?` and `#` inside the path too, so `/%23/..%2fapi/me` cannot hide dot segments
+    // behind a fragment or query delimiter, and collapse repeated slashes before dot resolution
+    // so `/a/%2f..%2fapi/me` matches proxies that merge slashes first.
+    const decodedPath = decodedRaw.replaceAll("?", "%3f").replaceAll("#", "%23");
+    const candidates = [
+      decodedRaw,
+      decodedPath,
+      decodedRaw.replace(/\/{2,}/g, "/"),
+      decodedPath.replace(/\/{2,}/g, "/"),
     ];
+    const resolved: string[] = [pathname.toLowerCase()];
+    for (const candidate of candidates) {
+      const url = new URL(candidate, BASE);
+      if (url.origin !== BASE) return undefined;
+      resolved.push(url.pathname, url.pathname.replace(/\/{2,}/g, "/"));
+    }
+    return resolved;
   } catch {
     return undefined;
   }

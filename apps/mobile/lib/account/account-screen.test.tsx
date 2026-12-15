@@ -898,10 +898,6 @@ it.each([false, true])(
         (row) => row.textContent,
       );
       const links = [
-        "Integrations",
-        "Skills",
-        "Artifacts",
-        "Pages shared with you",
         "General",
         "Models",
         "Approvals",
@@ -911,9 +907,12 @@ it.each([false, true])(
         "Memory",
         "Voice",
         "Messaging",
-        "Labs",
+        "Integrations",
+        "Skills",
+        "Artifacts",
+        "Pages shared with you",
       ];
-      expect(titles).toEqual(["tester@example.test", "Usage", ...links]);
+      expect(titles).toEqual(["tester@example.test", ...links, "Usage", "Labs"]);
       const artifacts = view.button("Artifacts")!;
       expect(artifacts.getAttribute("role")).toBe("button");
       expect(artifacts.dataset.chevron).toBe("right");
