@@ -912,12 +912,7 @@ it.each([false, true])(
         "Artifacts",
         "Pages shared with you",
       ];
-      expect(titles).toEqual([
-        "tester@example.test",
-        ...links,
-        "Usage",
-        "Labs",
-      ]);
+      expect(titles).toEqual(["tester@example.test", ...links, "Usage", "Labs"]);
       const artifacts = view.button("Artifacts")!;
       expect(artifacts.getAttribute("role")).toBe("button");
       expect(artifacts.dataset.chevron).toBe("right");
