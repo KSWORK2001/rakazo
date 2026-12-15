@@ -26,7 +26,7 @@ const namedModels = z.array(
 /** Preserve list order because the first model can serve automatic reviews. */
 export function localModelEntries(env: NodeJS.ProcessEnv = process.env) {
   const raw = env.RAKAZO_LOCAL_MODELS?.trim() ?? "";
-  if (!raw.startsWith("[")) {
+  if (!raw.startsWith("[") && !raw.startsWith("{")) {
     return raw
       .split(",")
       .map((id) => id.trim())

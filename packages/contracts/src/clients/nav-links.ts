@@ -22,9 +22,23 @@ function routedPathnames(pathname: string): string[] | undefined {
     if (!decodedRaw.startsWith("/") || decodedRaw.startsWith("//") || /[\\\s]/.test(decodedRaw)) {
       return undefined;
     }
-    const decoded = new URL(decodedRaw, BASE);
-    if (decoded.origin !== BASE) return undefined;
-    return [pathname.toLowerCase(), decoded.pathname, decoded.pathname.replace(/\/{2,}/g, "/")];
+    // Keep decoded `?` and `#` inside the path too, so `/%23/..%2fapi/me` cannot hide dot segments
+    // behind a fragment or query delimiter, and collapse repeated slashes before dot resolution
+    // so `/a/%2f..%2fapi/me` matches proxies that merge slashes first.
+    const decodedPath = decodedRaw.replaceAll("?", "%3f").replaceAll("#", "%23");
+    const candidates = [
+      decodedRaw,
+      decodedPath,
+      decodedRaw.replace(/\/{2,}/g, "/"),
+      decodedPath.replace(/\/{2,}/g, "/"),
+    ];
+    const resolved: string[] = [pathname.toLowerCase()];
+    for (const candidate of candidates) {
+      const url = new URL(candidate, BASE);
+      if (url.origin !== BASE) return undefined;
+      resolved.push(url.pathname, url.pathname.replace(/\/{2,}/g, "/"));
+    }
+    return resolved;
   } catch {
     return undefined;
   }

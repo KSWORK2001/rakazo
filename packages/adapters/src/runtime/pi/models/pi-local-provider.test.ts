@@ -63,11 +63,13 @@ describe("local model provider", () => {
     ]);
   });
 
-  it.each(['[{"id":', '[{"id":" "}]', '[{"id":"chat","name":42}]'])(
+  it.each(['[{"id":', '[{"id":" "}]', '[{"id":"chat","name":42}]', '{"id":"chat","name":"Chat"}'])(
     "rejects invalid model lists without echoing their contents",
     (value) => {
       setModels(value);
-      expect(localProvider).toThrow(/RAKAZO_LOCAL_MODELS/);
+      expect(localProvider).toThrow(
+        /^RAKAZO_LOCAL_MODELS expects a JSON array of models with an id and optional name$/,
+      );
     },
   );
 

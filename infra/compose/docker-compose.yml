@@ -410,6 +410,9 @@ services:
 
   supervisor:
     restart: unless-stopped
+    security_opt:
+      # SELinux would block the socket and host mounts; Docker access is root-equivalent anyway.
+      - label=disable
     build:
       context: ../..
       dockerfile: infra/sandboxes/supervisor/Dockerfile
