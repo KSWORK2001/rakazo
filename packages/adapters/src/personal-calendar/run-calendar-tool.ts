@@ -8,21 +8,75 @@ import type { ToolHandler } from "../runs/tools/run-tool-gate.js";
 import { calendarWriteKey } from "./calendar-write-key.js";
 import { requestNativeCalendar } from "./native-calendar.js";
 
+/** Calendars beyond the phone are the owner's alone: only a run the owner started in their own
+ * chat, before anyone else's words reached it, may read or change them. */
+async function ownerOnly(ctx: RunContext): Promise<boolean> {
+  const { run, thread, bot } = ctx;
+  const eligible =
+    ctx.source.ownerStartedRun && (run.trigger !== "routine" || Boolean(run.routineId));
+  return (
+    eligible &&
+    run.userId === bot.userId &&
+    !thread.groupId &&
+    !thread.externalConversationId &&
+    !(await ctx.trust.receivedOutsideMessage())
+  );
+}
+
+const OWN_CALENDAR = { source: "own", accountId: "own", calendarId: "own" } as const;
+
+async function ownCalendar(
+  ctx: RunContext,
+  operation: ConnectedCalendarOperation,
+): Promise<CalendarResponse> {
+  const calendar = ctx.deps.ownCalendar;
+  if (!calendar || !(await ownerOnly(ctx))) return { status: "unavailable" };
+  const scope = { spaceId: ctx.run.spaceId, userId: ctx.run.userId };
+  if (operation.action === "list_calendars")
+    return {
+      status: "ok",
+      data: {
+        calendars: [{ ...OWN_CALENDAR, name: "Calendar", accountName: "This app", writable: true }],
+      },
+    };
+  const { input } = operation;
+  if (input.calendar.accountId !== "own" || input.calendar.calendarId !== "own")
+    return { status: "unavailable" };
+  if (operation.action === "list_calendar_events") {
+    const { events, truncated } = await calendar.between(
+      scope,
+      new Date(operation.input.window.from),
+      new Date(operation.input.window.to),
+      100,
+    );
+    return {
+      status: "ok",
+      data: {
+        events: events.map((event) => ({
+          id: event.id,
+          calendar: OWN_CALENDAR,
+          title: event.title,
+          start: event.start,
+          end: event.end,
+          allDay: event.allDay,
+          ...(event.timeZone ? { timeZone: event.timeZone } : {}),
+        })),
+        truncated,
+      },
+    };
+  }
+  const { recurrence, ...draft } = operation.input.event;
+  if (recurrence) return { status: "unsupported" };
+  const created = await calendar.create(scope, draft);
+  return { status: "ok", data: { id: created.id, calendar: OWN_CALENDAR } };
+}
+
 async function connectedCalendar(
   ctx: RunContext,
   operation: ConnectedCalendarOperation,
 ): Promise<CalendarResponse> {
-  const { run, thread, bot, deps } = ctx;
-  const eligible =
-    ctx.source.ownerStartedRun && (run.trigger !== "routine" || Boolean(run.routineId));
-  if (
-    !eligible ||
-    run.userId !== bot.userId ||
-    thread.groupId ||
-    thread.externalConversationId ||
-    (await ctx.trust.receivedOutsideMessage())
-  )
-    return { status: "unavailable" };
+  const { run, deps } = ctx;
+  if (!(await ownerOnly(ctx))) return { status: "unavailable" };
 
   const input = operation.input;
   const accountId = "calendar" in input ? input.calendar.accountId : input.accountId;
@@ -125,6 +179,12 @@ export const calendarTool: ToolHandler = async (ctx, call) => {
     operation.action === "list_calendar_events" ||
     operation.action === "create_calendar_event"
   )
-    return call.finish(outcome(await connectedCalendar(ctx, operation)));
+    return call.finish(
+      outcome(
+        calendarOperationSource(operation) === "own"
+          ? await ownCalendar(ctx, operation)
+          : await connectedCalendar(ctx, operation),
+      ),
+    );
   return call.finish(outcome(unavailable));
 };

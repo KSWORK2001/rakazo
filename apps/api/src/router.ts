@@ -31,6 +31,7 @@ import type {
   MemoryProviderResolver,
   MessagingDelivery,
   MessagingInstallations,
+  OwnCalendar,
   PhoneCallService,
   PiOAuthLogins,
   PlanLimitsReader,
@@ -53,6 +54,7 @@ import type { BoardEvents, PrismaClient, ThreadEvents } from "@rakazo/db";
 import type { BillingService } from "./billing/billing.js";
 import type { CreditCode } from "./billing/credit-codes.js";
 import { apiKeysRoutes } from "./bot-access/api-key-routes.js";
+import { calendarRoutes } from "./calendar/calendar-routes.js";
 import type { VoiceDeps } from "./calls/voice.js";
 import type { AppEnv } from "./env.js";
 import { meetingCalendarRoutes } from "./meetings/calendar/calendar-routes.js";
@@ -117,6 +119,7 @@ export interface RouterDeps {
   auth: Auth;
   jobs: JobPublisher;
   pageRevisions?: Pick<ReturnType<typeof createPageRevisions>, "start" | "recipient">;
+  ownCalendar?: Pick<OwnCalendar, "upcoming" | "create">;
   sandbox: SandboxProvider;
   memory: MemoryStore;
   memoryProviders: MemoryProviderResolver;
@@ -228,6 +231,7 @@ export function createRouter(deps: RouterDeps) {
     ...meetingRoutes(ctx),
     ...phoneCallRoutes(ctx),
     ...meetingCalendarRoutes(ctx),
+    ...calendarRoutes(ctx),
     ...spacesRoutes(ctx),
     ...organizationsRoutes(ctx),
     ...modelsRoutes(ctx),

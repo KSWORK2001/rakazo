@@ -168,6 +168,7 @@ const payloadSchemas = {
   "team_chat.ambient": z.object({ conversationId: z.string().min(1) }),
   "cloud_agent.poll": z.object({ agentId: z.string().min(1) }),
   "meeting.calendar-sync": z.object({ connectionId: z.string().min(1) }),
+  "calendar.sync": z.object({ spaceId: z.string().min(1), userId: z.string().min(1) }),
   "meeting.work": z.object({
     sessionId: z.string().min(1),
     action: z.enum([

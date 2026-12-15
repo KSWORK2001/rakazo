@@ -93,6 +93,9 @@ const NotFoundPage = lazyComponent(() =>
 const ArtifactsPage = lazyComponent(() =>
   import("./pages/space/Artifacts").then((module) => module.ArtifactsPage),
 );
+const CalendarPage = lazyComponent(() =>
+  import("./pages/space/Calendar").then((module) => module.CalendarPage),
+);
 const BoardPage = lazyComponent(() =>
   import("./pages/space/Board").then((module) => module.BoardPage),
 );
@@ -521,6 +524,7 @@ function SessionApp() {
                 <Route element={<CallLayout />}>
                   <Route path="/onboarding/:step?" element={<OnboardingPage />} />
                   <Route path="/app/artifacts" element={<ArtifactsPage />} />
+                  <Route path="/app/calendar" element={<CalendarPage />} />
                   <Route path="/app/artifacts/:artifactId" element={<ArtifactsPage />} />
                   <Route path="/app/x/:linkId" element={<NavLinkPage />} />
                   <Route path="/app/c/:conversationId" element={<ConversationAsksPage />} />

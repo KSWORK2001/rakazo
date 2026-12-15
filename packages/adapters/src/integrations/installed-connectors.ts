@@ -437,6 +437,56 @@ export class InstalledConnectorProvider implements ConnectorProvider {
     }
   }
 
+  /** The tool names of each MCP install the person can use, or of one install, for server work
+   * outside a run; `null` for an install that cannot be reached. */
+  async mcpToolNames(
+    context: AdapterContext,
+    installId?: string,
+  ): Promise<{ installId: string; tools: string[] | null }[]> {
+    const installs = await this.prisma.capabilityInstall.findMany({
+      where: { ...availableInSpace(context), kind: "mcp", ...(installId ? { id: installId } : {}) },
+      orderBy: { createdAt: "asc" },
+    });
+    const remote = await this.remoteFor(context);
+    const listed = await Promise.all(
+      installs.map(async (install) => {
+        try {
+          const config = McpConfigSchema.parse(install.config);
+          const tools = await listRemoteMcpTools({
+            ...remote,
+            endpoint: install.source,
+            headers: connectorHeaders(config, await this.loadCredential(install, context)),
+            signal: context.signal,
+          });
+          return { installId: install.id, tools: tools.map((tool) => tool.name) };
+        } catch {
+          return { installId: install.id, tools: null };
+        }
+      }),
+    );
+    return listed;
+  }
+
+  /** Call one tool of one install outside a run; resolves to the MCP result. */
+  async callInstallTool(
+    installId: string,
+    toolName: string,
+    args: Record<string, unknown>,
+    context: AdapterContext,
+  ): Promise<unknown> {
+    const call: ConnectorCall = {
+      tool: toolName,
+      args,
+      executionId: context.operationId,
+      route: { connectorId: "installed", resourceId: installId, toolName },
+    };
+    for await (const event of this.execute(call, context)) {
+      if (event.type === "result") return event.data;
+      if (event.type === "error") throw new Error(event.message);
+    }
+    throw new Error("The connected app sent no result");
+  }
+
   private async loadCredential(
     install: Pick<InstalledRow, "secretId">,
     context: AdapterContext,

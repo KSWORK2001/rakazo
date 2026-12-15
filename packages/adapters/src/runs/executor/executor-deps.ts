@@ -22,6 +22,7 @@ import type {
 } from "@rakazo/adapter-kit";
 import type { LabFeature } from "@rakazo/contracts";
 import type { PrismaClient, RunLease, ThreadEvents } from "@rakazo/db";
+import type { OwnCalendar } from "../../calendar/own-calendar.js";
 import type {
   CloudAgentConnection,
   UserCloudAgents,
@@ -50,6 +51,8 @@ export interface ExecutorDeps {
   home: AgentHomeStore;
   artifacts?: ArtifactStore;
   connector?: ConnectorProvider;
+  /** The person's own calendar, for the calendar tools' `own` source. */
+  ownCalendar?: Pick<OwnCalendar, "between" | "create">;
   mcpEvents?: Pick<
     McpEventClient,
     "poll" | "stillAuthorized" | "servers" | "types" | "schema" | "validate"

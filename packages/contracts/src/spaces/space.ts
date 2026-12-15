@@ -149,6 +149,8 @@ export const SpaceChangeKind = z.enum([
   "artifacts",
   "board",
   "meetingCalendar",
+  /** The person's own calendar. */
+  "calendar",
   "pages",
   "nativeCalendar",
   "preferences",

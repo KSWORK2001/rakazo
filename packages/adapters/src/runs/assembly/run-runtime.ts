@@ -29,6 +29,7 @@ import {
   pruneRoutineItems,
   securityEventRetentionDays,
 } from "@rakazo/db";
+import { OwnCalendar } from "../../calendar/own-calendar.js";
 import { cliModelRuntime } from "../../cli-models/runtime.js";
 import { reconcileCloudAgents } from "../../cloud-agents/cloud-agent-service.js";
 import { createIdleComputerSweeper } from "../../computers/computer-idle.js";
@@ -275,6 +276,7 @@ export type ConnectorRuntime = ReturnType<typeof createConnectorRuntime>;
 
 type SetByRunRuntime =
   | "connector"
+  | "ownCalendar"
   | "connectors"
   | "mcpEvents"
   | "userCloudAgents"
@@ -355,8 +357,15 @@ export function createRunRuntime(
         }),
       })
     : undefined;
+  const ownCalendar = new OwnCalendar({
+    prisma: deps.prisma,
+    installed: connectors.installed,
+    jobs: deps.jobs,
+    events: deps.events,
+  });
   const executor = createRunExecutor({
     ...executorDeps,
+    ownCalendar,
     runtime,
     maxUploadSizeBytes: env.maxUploadSizeBytes,
     maxAttachmentsPerMessage: env.maxAttachmentsPerMessage,
@@ -430,9 +439,18 @@ export function createRunRuntime(
     lifecycleEmail,
     meetingWork,
     meetingCalendarSync,
+    ownCalendar,
     taskCallbackRootKey: taskCallbackRootKey(env.encryptionKey),
   });
-  return { runtime, executor, jobHandlers, messagingDelivery, teamChat, pageRevisions };
+  return {
+    runtime,
+    executor,
+    jobHandlers,
+    messagingDelivery,
+    teamChat,
+    pageRevisions,
+    ownCalendar,
+  };
 }
 
 type JobReconcilerDeps = Parameters<typeof createJobReconciler>[0];

@@ -147,6 +147,8 @@ model User {
   devices                     UserDevice[]
   phoneLines                  PhoneLine[]
   phoneCalls                  PhoneCall[]
+  calendarEvents              CalendarEvent[]
+  calendarSyncs               CalendarSync[]
 
   @@unique([email])
   @@map("user")
@@ -1033,6 +1035,8 @@ model Space {
   capabilityInstallSpaces     CapabilityInstallSpace[]
   phoneLines                  PhoneLine[]
   phoneCalls                  PhoneCall[]
+  calendarEvents              CalendarEvent[]
+  calendarSyncs               CalendarSync[]
 
   @@unique([id, organizationId])
   @@index([organizationId, createdAt])
@@ -2215,6 +2219,7 @@ model CapabilityInstall {
   agentSkills AgentSkill[]
   mcpServers  McpServer[]
   availableIn CapabilityInstallSpace[]
+  calendarSyncs CalendarSync[]
 
   organizationId String?
   organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
@@ -3707,4 +3712,54 @@ model MeetingCalendarBooking {
   @@id([connectionId, eventId])
   @@index([sessionId])
   @@map("meeting_calendar_bookings")
+}
+
+/// An event in the person's own calendar, in one Space. One synced from the calendar app it is
+/// linked to carries that app's id; one made here takes its id (`externalId`) up front, so a push
+/// that is retried lands once.
+model CalendarEvent {
+  id         String   @id @default(cuid())
+  spaceId    String
+  space      Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  externalId String
+  title      String
+  /// All-day events start and end at UTC midnight of their dates; the end is exclusive.
+  startsAt   DateTime
+  endsAt     DateTime
+  allDay     Boolean  @default(false)
+  timeZone   String?
+  location   String?
+  notes      String?
+  url        String?
+  /// Made here and not yet in the linked calendar app.
+  pending    Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([spaceId, userId, externalId])
+  @@index([spaceId, userId, startsAt])
+  @@index([userId])
+  @@map("calendar_events")
+}
+
+/// Where the person's own calendar syncs: the connected app offering calendar tools, and how
+/// the last sync went.
+model CalendarSync {
+  spaceId   String
+  space     Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  installId String?
+  install   CapabilityInstall? @relation(fields: [installId], references: [id], onDelete: SetNull)
+  writable  Boolean   @default(false)
+  syncedAt  DateTime?
+  error     String?
+  updatedAt DateTime  @updatedAt
+
+  @@id([spaceId, userId])
+  @@index([userId])
+  @@index([installId])
+  @@map("calendar_syncs")
 }

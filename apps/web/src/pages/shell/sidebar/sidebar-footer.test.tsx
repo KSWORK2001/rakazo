@@ -56,6 +56,7 @@ async function render(
           onSkills={vi.fn()}
           onBoard={onBoard}
           onArtifacts={() => {}}
+          onCalendar={() => {}}
           onSettings={() => {}}
           onLogOut={() => {}}
           signingOut={false}
@@ -143,6 +144,7 @@ it("opens integrations and keeps the existing account actions and links", async 
     "Settings",
     "Skills",
     "Artifacts",
+    "Calendar",
     "Board",
     "Get the mobile app",
     "Docs",
@@ -278,6 +280,7 @@ async function renderOrganizations(
           onIntegrations={() => {}}
           onSkills={() => {}}
           onArtifacts={() => {}}
+          onCalendar={() => {}}
           onSettings={() => {}}
           onLogOut={() => {}}
           signingOut={false}
@@ -339,6 +342,7 @@ it("switches to another signed-in account or adds one from the account row", asy
           onIntegrations={() => {}}
           onSkills={() => {}}
           onArtifacts={() => {}}
+          onCalendar={() => {}}
           onSettings={() => {}}
           onLogOut={() => {}}
           signingOut={false}
@@ -382,6 +386,7 @@ it("lists the desktop app's other servers even where accounts cannot be switched
           onIntegrations={() => {}}
           onSkills={() => {}}
           onArtifacts={() => {}}
+          onCalendar={() => {}}
           onSettings={() => {}}
           onLogOut={() => {}}
           signingOut={false}

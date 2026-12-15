@@ -465,6 +465,11 @@ function ShellSidebarFooter({
           closeMobileSidebar();
           navigate("/app/artifacts");
         }}
+        onCalendar={() => {
+          setMenuOpen(false);
+          closeMobileSidebar();
+          navigate("/app/calendar");
+        }}
         onSettings={() => {
           setMenuOpen(false);
           openSettings("general");
