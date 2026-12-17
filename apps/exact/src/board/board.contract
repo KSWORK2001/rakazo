@@ -87,11 +87,13 @@ component BoardScreen
         scroll id="board-body" flex=1 min-height=0
           row gap=12 padding="8px 16px 32px" align-items="flex-start" overflow-x="auto" testId="board-columns"
             for s in ticketStatuses() key=s.key
-              column flex=1 min-width=200 gap=8 testId=`board-column-${s.key}`
-                row gap=6 align-items="center" padding="4px 4px"
-                  text s.label font="-exact-subheadline" font-weight=600
+              column flex=1 min-width=200 gap=8 padding=8 align-self="stretch" border-radius="radius.card"
+                background-color="muted" testId=`board-column-${s.key}`
+                row gap=8 align-items="center" padding="4px 6px 2px"
+                  box width=6 height=6 border-radius="radius.full" background-color=(s.key == "blocked" ? "warning" : s.key == "done" ? "success" : "faint-foreground")
+                  text s.label font="-exact-subheadline" font-weight=500
                   text `${board.tickets.filter(t => t.status == s.key).length}` font="-exact-footnote"
-                    color="muted-foreground"
+                    color="faint-foreground"
                 for t in board.tickets.filter(x => x.status == s.key) key=t.id
                   TicketTile(ticket=t, aim=aim, ticketMenu=ticketMenu)
       else
@@ -123,8 +125,8 @@ component BoardScreen
             testId="board-ticket-archive"
             text (archived ? "Restore ticket" : "Archive ticket")
 
-// A ticket in a column: its reference and priority over its title and owner. A right-click or a
-// long press opens its menu.
+// A ticket in a column: its reference over its title, then its priority and owner. A right-click
+// or a long press opens its menu.
 component TicketTile
   props
     ticket: TicketCard
@@ -132,18 +134,25 @@ component TicketTile
     ticketMenu: string
   view
     link href=path("ticket", ticket.id) contextmenu=aim(ticket.id) contextPopover=ticketMenu display="flex"
-      flex-direction="column" gap=4 padding="10px 12px" border="1px solid border" border-radius="radius.card"
-      background-color="card" color="card-foreground" text-decoration="none" testId=`board-card-${ticket.id}`
+      flex-direction="column" gap=6 padding=12 border="1px solid border" border-radius="radius.row"
+      background-color="dialog" color="card-foreground" text-decoration="none" box-shadow="0 1px 2px border"
+      transition="box-shadow 150ms ease, border-color 150ms ease" testId=`board-card-${ticket.id}`
       :hover
-        background-color = "accent"
-      row gap=8 align-items="center" justify-content="space-between"
-        text ticket.ref font="-exact-footnote" color="muted-foreground"
-        if ticket.priority != "normal"
-          text choiceLabel(ticketPriorities(), ticket.priority) font="-exact-caption2" font-weight=600
-            color=(ticket.priority == "urgent" ? "destructive" : "muted-foreground") testId=`board-priority-${ticket.id}`
+        box-shadow = "0 4px 12px border"
+        border-color = "input"
+      text ticket.ref font="-exact-footnote" color="faint-foreground"
       text ticket.title font-weight=500 testId=`board-title-${ticket.id}`
-      if ticket.owner != ""
-        text ticket.owner font="-exact-footnote" color="muted-foreground" line-clamp=1
+      if ticket.priority != "normal" or ticket.owner != ""
+        row gap=8 align-items="center" justify-content="space-between"
+          if ticket.priority != "normal"
+            row gap=4 align-items="center" padding="1px 8px" border-radius="radius.full"
+              background-color="secondary"
+              if ticket.priority == "urgent" or ticket.priority == "high"
+                box width=6 height=6 border-radius="radius.full"
+                  background-color=(ticket.priority == "urgent" ? "destructive" : "warning")
+              text choiceLabel(ticketPriorities(), ticket.priority) font="-exact-caption1" font-weight=500
+                color=(ticket.priority == "low" ? "muted-foreground" : "foreground") testId=`board-priority-${ticket.id}`
+          text ticket.owner font="-exact-footnote" color="muted-foreground" line-clamp=1 margin-left="auto"
 
 // Every ticket, one line each: the ticket, its status, owner and priority.
 component TicketTable
@@ -153,7 +162,7 @@ component TicketTable
     ticketMenu: string
   view
     column align-self="stretch" border="1px solid border" border-radius="radius.card" overflow-x="auto"
-      background-color="card" testId="board-table"
+      background-color="dialog" box-shadow="0 1px 2px border" testId="board-table"
       table border-spacing=0 min-width=560 width="100%"
         tr
           th scope="col" padding="9px 14px" text-align="start" border-bottom="1px solid border"

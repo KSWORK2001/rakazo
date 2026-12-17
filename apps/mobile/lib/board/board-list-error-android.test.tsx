@@ -23,6 +23,7 @@ vi.mock("react-native", () => ({
   ),
 }));
 vi.mock("../layout/side-insets", () => ({ useSideInsets: () => ({}) }));
+vi.mock("../appearance/appearance", () => ({ mobileTokens: () => ({}) }));
 vi.mock("../native/native", () => ({
   native: {},
   useResolvedAppearance: () => "light",

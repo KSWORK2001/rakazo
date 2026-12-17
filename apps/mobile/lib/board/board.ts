@@ -1,5 +1,5 @@
 import { t } from "@lingui/core/macro";
-import type { Ticket, TicketStatus } from "@rakazo/contracts";
+import type { Ticket, TicketPriority, TicketStatus } from "@rakazo/contracts";
 import { TICKET_STATUSES } from "@rakazo/contracts";
 
 /** The board's columns, in the order the web board shows them. */
@@ -39,5 +39,19 @@ export function ticketStatusLabel(status: TicketStatus): string {
       return t`Done`;
     case "closed":
       return t`Won't do`;
+  }
+}
+
+/** A ticket's priority as the board names it, matching the web board's wording. */
+export function ticketPriorityLabel(priority: TicketPriority): string {
+  switch (priority) {
+    case "low":
+      return t`Low`;
+    case "normal":
+      return t`Normal`;
+    case "high":
+      return t`High`;
+    case "urgent":
+      return t`Urgent`;
   }
 }
