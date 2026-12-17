@@ -2,7 +2,13 @@ import type { MenuComponentRef } from "@expo/ui/community/menu";
 import { MenuView } from "@expo/ui/community/menu";
 import { useLingui } from "@lingui/react/macro";
 import type { Ticket, TicketStatus } from "@rakazo/contracts";
-import { TICKET_STATUSES, TicketStatusSchema } from "@rakazo/contracts";
+import {
+  formatTicketDueDate,
+  isTicketOverdue,
+  TICKET_STATUSES,
+  TicketStatusSchema,
+} from "@rakazo/contracts";
+import { typeScale } from "@rakazo/ui-tokens";
 import { useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -11,6 +17,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  View,
 } from "react-native";
 import {
   SettingsGroup,
@@ -18,10 +25,12 @@ import {
   useStackedSettings,
 } from "../../components/settings/settings-group";
 import type { ResolvedAppearance } from "../appearance/appearance";
+import { mobileTokens } from "../appearance/appearance";
+import { getActiveUiLocale } from "../i18n/i18n";
 import { useSideInsets } from "../layout/side-insets";
 import { native, useResolvedAppearance, useThemedStyles } from "../native/native";
 import type { BoardSection } from "./board";
-import { boardRefreshFailure, ticketStatusLabel } from "./board";
+import { boardRefreshFailure, ticketPriorityLabel, ticketStatusLabel } from "./board";
 
 export type BoardListProps = {
   sections: BoardSection[];
@@ -115,7 +124,9 @@ function TicketMoveRow({
     ticket.archivedAt !== undefined
       ? [{ id: "archive", title: ticket.archivedAt ? t`Restore ticket` : t`Archive ticket` }]
       : [];
-  if (moving) return <SettingsRow title={ticket.title} detail={ticket.ref} disabled dimmed />;
+  const meta = <TicketMeta ticket={ticket} />;
+  if (moving)
+    return <SettingsRow title={ticket.title} detail={ticket.ref} trailing={meta} disabled dimmed />;
   return (
     <MenuView
       ref={menu}
@@ -137,17 +148,50 @@ function TicketMoveRow({
         accessibilityRole="button"
         title={ticket.title}
         detail={ticket.ref}
+        trailing={meta}
         onPress={openMenu}
       />
     </MenuView>
   );
 }
 
+/** A ticket's priority, unless normal, over its due day, which turns red once overdue. */
+function TicketMeta({ ticket }: { ticket: Ticket }) {
+  const styles = useThemedStyles(createStyles);
+  if (ticket.priority === "normal" && !ticket.dueDate) return null;
+  return (
+    <View style={styles.meta}>
+      {ticket.priority !== "normal" ? (
+        <Text
+          style={[
+            styles.priority,
+            ticket.priority === "urgent" && styles.alert,
+            ticket.priority === "high" && styles.high,
+          ]}
+        >
+          {ticketPriorityLabel(ticket.priority)}
+        </Text>
+      ) : null}
+      {ticket.dueDate ? (
+        <Text style={[styles.due, isTicketOverdue(ticket) && styles.alert]}>
+          {formatTicketDueDate(ticket.dueDate, getActiveUiLocale())}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
 function createStyles() {
+  const tokens = mobileTokens();
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: native.groupedPage },
     content: { paddingHorizontal: 16, paddingTop: 16, paddingBottom: 32 },
     compactContent: { paddingHorizontal: 8 },
     error: { color: native.secondaryLabel, fontSize: 15, paddingHorizontal: 16, paddingBottom: 12 },
+    meta: { alignItems: "flex-end", gap: 2 },
+    priority: { color: native.secondaryLabel, ...typeScale.caption, fontWeight: "500" },
+    due: { color: native.secondaryLabel, ...typeScale.caption },
+    high: { color: tokens.warning },
+    alert: { color: tokens.destructive },
   });
 }

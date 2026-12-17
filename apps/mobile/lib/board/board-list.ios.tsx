@@ -1,4 +1,4 @@
-import { Button, Menu, Section, Text, VStack } from "@expo/ui/swift-ui";
+import { Button, HStack, Image, Menu, Section, Text, VStack } from "@expo/ui/swift-ui";
 import {
   contentShape,
   disabled,
@@ -11,13 +11,14 @@ import {
   shapes,
 } from "@expo/ui/swift-ui/modifiers";
 import { useLingui } from "@lingui/react/macro";
-import { TICKET_STATUSES } from "@rakazo/contracts";
+import { formatTicketDueDate, isTicketOverdue, TICKET_STATUSES } from "@rakazo/contracts";
 import { useEffect } from "react";
 import { AccessibilityInfo } from "react-native";
 import { NativeInsetList, useInsetListEdges } from "../../components/native/native-inset-list";
+import { getActiveUiLocale } from "../i18n/i18n";
 import { useFloatingHeaderInset } from "../layout/floating-header";
 import { native, useMobileTokens, useResolvedAppearance } from "../native/native";
-import { boardRefreshFailure, ticketStatusLabel } from "./board";
+import { boardRefreshFailure, ticketPriorityLabel, ticketStatusLabel } from "./board";
 import type { BoardListProps } from "./board-list";
 
 /** A SwiftUI inset list: a section per column, and a pull-down menu on each ticket to move it. */
@@ -75,7 +76,7 @@ export function BoardList({
               label={
                 <VStack
                   alignment="leading"
-                  spacing={2}
+                  spacing={3}
                   modifiers={[
                     frame({ maxWidth: Number.POSITIVE_INFINITY, alignment: "leading" }),
                     contentShape(shapes.rectangle()),
@@ -98,6 +99,43 @@ export function BoardList({
                   >
                     {ticket.title}
                   </Text>
+                  {ticket.priority !== "normal" || ticket.dueDate ? (
+                    <HStack spacing={10} modifiers={[font({ textStyle: "footnote" })]}>
+                      {ticket.priority !== "normal" ? (
+                        <Text
+                          modifiers={[
+                            font({ textStyle: "footnote", weight: "medium" }),
+                            foregroundStyle(
+                              ticket.priority === "urgent"
+                                ? tokens.destructive
+                                : ticket.priority === "high"
+                                  ? tokens.warning
+                                  : { type: "hierarchical", style: "secondary" },
+                            ),
+                          ]}
+                        >
+                          {ticketPriorityLabel(ticket.priority)}
+                        </Text>
+                      ) : null}
+                      {ticket.dueDate ? (
+                        <HStack
+                          spacing={3}
+                          modifiers={[
+                            foregroundStyle(
+                              isTicketOverdue(ticket)
+                                ? tokens.destructive
+                                : { type: "hierarchical", style: "secondary" },
+                            ),
+                          ]}
+                        >
+                          <Image systemName="calendar" />
+                          <Text modifiers={[font({ textStyle: "footnote" })]}>
+                            {formatTicketDueDate(ticket.dueDate, getActiveUiLocale())}
+                          </Text>
+                        </HStack>
+                      ) : null}
+                    </HStack>
+                  ) : null}
                 </VStack>
               }
             >

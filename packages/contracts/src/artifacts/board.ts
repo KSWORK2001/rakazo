@@ -122,6 +122,19 @@ export function isTicketOverdue(
   return ticket.dueDate < today;
 }
 
+/**
+ * A due day as a short date, with the year only when it is not this year. A due date is a
+ * calendar day, so it is formatted in UTC to keep the stored day.
+ */
+export function formatTicketDueDate(dueDate: string, locale: string, now = new Date()): string {
+  return new Date(`${dueDate}T00:00:00Z`).toLocaleDateString(locale, {
+    ...(dueDate.startsWith(String(now.getFullYear())) ? {} : { year: "numeric" }),
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 export function ticketInScope(ticket: Ticket, scope: TicketListScope): boolean {
   if (ticket.archivedAt) return scope === "archived";
   return scope === "board" || (scope === "open" && !isTicketCompletedStatus(ticket.status));

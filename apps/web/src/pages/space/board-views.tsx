@@ -1,7 +1,12 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { Bot, Ticket, TicketPriority, TicketStatus } from "@rakazo/contracts";
-import { isTicketCompletedStatus, isTicketOverdue, TICKET_STATUSES } from "@rakazo/contracts";
-import { Badge, Button } from "@rakazo/ui-web";
+import {
+  formatTicketDueDate,
+  isTicketCompletedStatus,
+  isTicketOverdue,
+  TICKET_STATUSES,
+} from "@rakazo/contracts";
+import { Badge, Button, cn } from "@rakazo/ui-web";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,7 +21,7 @@ import {
   TableHeader,
   TableRow,
 } from "@rakazo/ui-web/components/ui/table";
-import { Ellipsis } from "lucide-react";
+import { CalendarDays, Ellipsis } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { getActiveUiLocale } from "../../lib/locale/i18n";
@@ -44,7 +49,10 @@ const priorityTones: Partial<Record<TicketPriority, keyof typeof badgeColors>> =
 function TicketBadge({ tone, children }: { tone?: keyof typeof badgeColors; children: ReactNode }) {
   const colors = tone ? badgeColors[tone] : undefined;
   return (
-    <Badge variant="secondary" className={colors ? `${colors.surface} text-foreground` : undefined}>
+    <Badge
+      variant="secondary"
+      className={colors ? `${colors.surface} text-foreground` : "text-muted-foreground"}
+    >
       {colors ? <span aria-hidden className={`size-1.5 rounded-full ${colors.dot}`} /> : null}
       {children}
     </Badge>
@@ -53,20 +61,17 @@ function TicketBadge({ tone, children }: { tone?: keyof typeof badgeColors; chil
 
 function TicketDue({ ticket }: { ticket: Ticket }) {
   if (!ticket.dueDate) return null;
-  // A due date is a calendar day, so it is shown in UTC to keep the stored day.
-  const day = new Date(`${ticket.dueDate}T00:00:00Z`).toLocaleDateString(getActiveUiLocale(), {
-    ...(ticket.dueDate.startsWith(String(new Date().getFullYear())) ? {} : { year: "numeric" }),
-    month: "short",
-    day: "numeric",
-    timeZone: "UTC",
-  });
   return (
-    <time
-      dateTime={ticket.dueDate}
-      className={`text-label ${isTicketOverdue(ticket) ? "text-destructive" : "text-muted-foreground"}`}
+    <Badge
+      variant="secondary"
+      render={<time dateTime={ticket.dueDate} />}
+      className={
+        isTicketOverdue(ticket) ? "bg-destructive/10 text-destructive" : "text-muted-foreground"
+      }
     >
-      {day}
-    </time>
+      <CalendarDays aria-hidden />
+      {formatTicketDueDate(ticket.dueDate, getActiveUiLocale())}
+    </Badge>
   );
 }
 
@@ -137,11 +142,15 @@ export function BoardColumns({
       {TICKET_STATUSES.filter((status) => !openOnly || !isTicketCompletedStatus(status)).map(
         (status) => {
           const canDrop = dragged && dragged.status !== status && !changing;
+          const column = tickets.filter((ticket) => ticket.status === status);
           return (
             <section
               key={status}
               aria-labelledby={`board-column-${status}`}
-              className={`min-w-40 flex-1 space-y-2 rounded-lg ${canDrop && destination === status ? "bg-muted ring-1 ring-border" : ""}`}
+              className={cn(
+                "flex min-w-44 flex-1 flex-col gap-2 rounded-xl bg-muted/50 p-2 transition-colors duration-150",
+                canDrop && destination === status && "bg-muted ring-1 ring-foreground/10",
+              )}
               onDragOver={(event) => {
                 if (!canDrop) return;
                 event.preventDefault();
@@ -163,49 +172,59 @@ export function BoardColumns({
                 onMove(dragged.id, status);
               }}
             >
-              <h2 id={`board-column-${status}`} className="flex px-1 py-1">
-                <TicketBadge tone={statusTones[status]}>{statuses[status]}</TicketBadge>
-              </h2>
-              {tickets
-                .filter((ticket) => ticket.status === status)
-                .map((ticket) => (
-                  <div key={ticket.id} className="relative">
-                    <button
-                      type="button"
-                      data-testid={`board-card-${ticket.id}`}
-                      className="flex w-full flex-col items-start gap-1 rounded-lg border bg-background p-3 text-left text-body hover:bg-muted enabled:cursor-grab focus-visible:outline-2 focus-visible:outline-ring"
-                      draggable={!changing}
-                      onDragStart={(event) => {
-                        event.dataTransfer.effectAllowed = "move";
-                        event.dataTransfer.setData(TICKET_DRAG_TYPE, ticket.id);
-                        setDraggedId(ticket.id);
-                      }}
-                      onDragEnd={finishDrag}
-                      onClick={() => onOpen(ticket.id)}
-                    >
-                      <span className="flex w-full flex-wrap items-center justify-between gap-x-2 gap-y-1 pr-6">
-                        <span className="text-label text-muted-foreground">{ticket.ref}</span>
+              <div className="flex items-center gap-2 px-1.5 pt-1 pb-0.5">
+                <span
+                  aria-hidden
+                  className={`size-1.5 rounded-full ${statusTones[status] ? badgeColors[statusTones[status]].dot : "bg-foreground/25"}`}
+                />
+                <h2 id={`board-column-${status}`} className="text-body-sm font-medium">
+                  {statuses[status]}
+                </h2>
+                <span className="text-label text-faint-foreground tabular-nums">
+                  {column.length}
+                </span>
+              </div>
+              {column.map((ticket) => (
+                <div key={ticket.id} className="group/card relative">
+                  <button
+                    type="button"
+                    data-testid={`board-card-${ticket.id}`}
+                    className={cn(
+                      "flex w-full flex-col items-start gap-1.5 rounded-lg border border-border/70 bg-background p-3 text-left text-body shadow-xs transition-[translate,box-shadow,border-color,opacity] duration-150 enabled:cursor-grab hover:border-foreground/15 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-ring motion-safe:hover:-translate-y-px dark:bg-card",
+                      draggedId === ticket.id && "opacity-50",
+                    )}
+                    draggable={!changing}
+                    onDragStart={(event) => {
+                      event.dataTransfer.effectAllowed = "move";
+                      event.dataTransfer.setData(TICKET_DRAG_TYPE, ticket.id);
+                      setDraggedId(ticket.id);
+                    }}
+                    onDragEnd={finishDrag}
+                    onClick={() => onOpen(ticket.id)}
+                  >
+                    <span className="pr-6 text-label text-faint-foreground tabular-nums">
+                      {ticket.ref}
+                    </span>
+                    <span className="w-full wrap-break-word font-medium">{ticket.title}</span>
+                    {ticket.priority !== "normal" || ticket.dueDate || ticket.assigneeBotId ? (
+                      <span className="flex w-full flex-wrap items-center gap-1.5 pt-0.5">
                         {ticket.priority !== "normal" ? (
                           <TicketBadge tone={priorityTones[ticket.priority]}>
                             {priorities[ticket.priority]}
                           </TicketBadge>
                         ) : null}
-                      </span>
-                      <span className="w-full wrap-break-word font-medium">{ticket.title}</span>
-                      {ticket.assigneeBotId || ticket.dueDate ? (
-                        <span className="flex w-full items-center justify-between gap-2">
-                          <span className="truncate text-label text-muted-foreground">
-                            {bots.find((bot) => bot.id === ticket.assigneeBotId)?.name}
-                          </span>
-                          <TicketDue ticket={ticket} />
+                        <TicketDue ticket={ticket} />
+                        <span className="ms-auto truncate text-label text-muted-foreground">
+                          {bots.find((bot) => bot.id === ticket.assigneeBotId)?.name}
                         </span>
-                      ) : null}
-                    </button>
-                    <div className="absolute top-1 right-1">
-                      <TicketActions ticket={ticket} changing={changing} onArchive={onArchive} />
-                    </div>
+                      </span>
+                    ) : null}
+                  </button>
+                  <div className="absolute top-1.5 right-1.5 transition-opacity duration-150 has-data-popup-open:opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover/card:opacity-100 pointer-fine:group-focus-within/card:opacity-100">
+                    <TicketActions ticket={ticket} changing={changing} onArchive={onArchive} />
                   </div>
-                ))}
+                </div>
+              ))}
             </section>
           );
         },
@@ -219,7 +238,7 @@ export function TicketTable({ tickets, bots, onOpen, changing, onArchive }: Tick
   const priorities = useTicketPriorityLabels();
 
   return (
-    <div className="overflow-hidden rounded-lg border">
+    <div className="overflow-hidden rounded-xl border bg-background shadow-xs dark:bg-card">
       <Table className="min-w-2xl table-fixed">
         <colgroup>
           <col className="w-[38%]" />
@@ -228,7 +247,7 @@ export function TicketTable({ tickets, bots, onOpen, changing, onArchive }: Tick
           <col className="w-[12%]" />
           <col className="w-[15%]" />
         </colgroup>
-        <TableHeader className="bg-muted/60">
+        <TableHeader className="bg-muted/50 dark:bg-transparent">
           <TableRow className="hover:bg-transparent">
             <TableHead scope="col" className="px-4 text-label text-muted-foreground">
               <Trans>Ticket</Trans>
@@ -257,7 +276,7 @@ export function TicketTable({ tickets, bots, onOpen, changing, onArchive }: Tick
                   className="w-full justify-start px-0 hover:bg-transparent"
                   onClick={() => onOpen(ticket.id)}
                 >
-                  <span className="shrink-0 text-label font-normal text-muted-foreground">
+                  <span className="shrink-0 text-label font-normal text-faint-foreground tabular-nums">
                     {ticket.ref}
                   </span>
                   <span className="truncate">{ticket.title}</span>
