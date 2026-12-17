@@ -148,7 +148,7 @@ export function BoardColumns({
               key={status}
               aria-labelledby={`board-column-${status}`}
               className={cn(
-                "flex min-w-52 flex-1 flex-col gap-2 rounded-xl bg-muted/50 p-2 transition-colors duration-150",
+                "flex min-w-44 flex-1 flex-col gap-2 rounded-xl bg-muted/50 p-2 transition-colors duration-150",
                 canDrop && destination === status && "bg-muted ring-1 ring-foreground/10",
               )}
               onDragOver={(event) => {
